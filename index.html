@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bếp Content – Viết kịch bản nấu ăn kiểu Bayashi TV</title>
+<style>
+:root{--bg:#fff8f1;--card:#fff;--ink:#2b1d16;--mute:#7a6558;--line:#f0dccb;--brand:#e8452c;--brand-ink:#fff;--chip:#ffe9d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a120d;--card:#261a13;--ink:#fbeee3;--mute:#c2a998;--line:#43301f;--brand:#ff6a4d;--brand-ink:#2b0d06;--chip:#3a2518;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a120d;--card:#261a13;--ink:#fbeee3;--mute:#c2a998;--line:#43301f;--brand:#ff6a4d;--brand-ink:#2b0d06;--chip:#3a2518;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.5rem;line-height:1.2;margin:0}
+h2{font-size:1.1rem;margin:0}
+.sub{color:var(--mute);margin:2px 0 16px;font-size:.92rem}
+.tabs{display:flex;gap:4px;background:var(--chip);padding:4px;border-radius:14px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;font-weight:600;padding:9px 4px;border-radius:10px;cursor:pointer}
+.tabs button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+[data-tab]{display:none}
+body[data-t=plan] [data-tab~=plan],body[data-t=ideas] [data-tab~=ideas],body[data-t=write] [data-tab~=write]{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.88rem;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:60px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.tools{display:flex;gap:6px}
+.btn,.bar button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;margin:0;display:inline-block}
+.bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+details>summary{cursor:pointer;font-weight:600;color:var(--brand);padding:6px 0}
+details.day{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:var(--bg)}
+details.day>summary{color:var(--ink);padding:10px 12px}
+details.day .in{padding:0 12px 12px}
+details.day .in p{margin:4px 0}
+.tag{background:var(--brand);color:var(--brand-ink);border-radius:999px;font-size:.75rem;padding:1px 8px;margin-left:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+.chip.on{background:var(--brand);color:var(--brand-ink)}
+button.main{margin-top:16px;width:100%;border:0;border-radius:12px;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:700;padding:13px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.idea{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:8px;font:inherit;cursor:pointer}
+.idea b{display:block}.idea span{color:var(--mute);font-size:.9rem}
+#week h3{font-size:1rem;margin:18px 0 4px;color:var(--brand)}
+#week h3:first-child{margin-top:0}
+.ck{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:400;font-size:1rem}
+.ck input{width:auto;margin:0;flex:none}
+.ck .em{font-size:1.7rem;line-height:1;width:2rem;text-align:center;flex:none}
+.ck input:checked~span{text-decoration:line-through;color:var(--mute)}
+#out h3{font-size:1.05rem;margin:22px 0 6px;color:var(--brand)}
+#out h3:first-child{margin-top:0}
+#out p{margin:6px 0}
+#out ul,#out ol{margin:6px 0;padding-left:22px}
+#msg,#smsg,#wmsg{color:var(--mute);font-size:.9rem;margin:10px 0 0}
+#msg:empty,#smsg:empty,#wmsg:empty{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body data-t="plan">
+<div class="wrap">
+  <h1>🍳 Bếp Content</h1>
+  <p class="sub">Kịch bản nấu ăn kiểu Bayashi TV cho khán giả Mỹ, Nhật, Hàn.</p>
+  <nav class="tabs" id="tabs">
+    <button data-go="plan" class="on" type="button">📅 Lịch tuần</button>
+    <button data-go="ideas" type="button">💡 Gợi ý món</button>
+    <button data-go="write" type="button">✍️ Viết content</button>
+  </nav>
+
+  <section class="card" data-tab="plan">
+    <div class="head"><h2>Lịch tuần và đi chợ</h2></div>
+    <div id="week"></div>
+    <details id="gen" open>
+      <summary>Tạo lịch mới</summary>
+      <div id="slot-plan"></div>
+      <div class="row">
+        <div><label for="wdays">Số video</label>
+          <select id="wdays"><option value="3">3 video</option><option value="5">5 video</option><option value="7" selected>7 video</option></select></div>
+        <div><label for="wbud">Chi tiêu đi chợ</label>
+          <select id="wbud"><option value="">Không giới hạn</option><option>Tiết kiệm</option><option>Vừa phải</option><option>Thoải mái, có nguyên liệu cao cấp</option></select></div>
+      </div>
+      <button class="main" id="wk" disabled>Lên lịch tuần và danh sách đi chợ</button>
+    </details>
+    <p id="wmsg"></p>
+  </section>
+
+  <section class="card" data-tab="ideas">
+    <h2>Gợi ý món độc lạ</h2>
+    <div id="slot-ideas"></div>
+    <label for="mood">Phong cách</label>
+    <select id="mood">
+      <option value="">Bất kỳ phong cách nào</option>
+      <option>Nhanh gọn dưới 20 phút</option>
+      <option>Siêu phô mai, tan chảy</option>
+      <option>Cay xé lưỡi</option>
+      <option>Nguyên liệu rẻ, dễ mua</option>
+      <option>Đang hot ở Mỹ, Nhật, Hàn</option>
+      <option>Cực độc lạ, chưa ai làm</option>
+    </select>
+    <button class="main" id="sug" disabled>Gợi ý món cho hôm nay</button>
+    <p id="smsg"></p>
+    <div id="ideas"></div>
+  </section>
+
+  <div id="havebox"><label for="have">Nguyên liệu đang có (không bắt buộc)</label>
+    <textarea id="have" rows="2" placeholder="Ví dụ: trứng, xúc xích, phô mai lát, mì gói, kimchi…" maxlength="400"></textarea></div>
+
+  <section class="card" data-tab="write">
+    <h2>Viết kịch bản</h2>
+    <label for="dish">Tên món ăn</label>
+    <input id="dish" placeholder="Ví dụ: Gà rán phô mai kéo sợi" maxlength="120">
+    <div class="row">
+      <div><label for="fmt">Định dạng</label>
+        <select id="fmt"><option value="short">Video ngắn 30–60 giây</option><option value="long">Video YouTube 5–8 phút</option></select></div>
+      <div><label for="lang">Thị trường người xem</label>
+        <select id="lang"><option value="us">Mỹ (English)</option><option value="jp">Nhật (日本語)</option><option value="kr">Hàn (한국어)</option><option value="all">Cả ba: Mỹ + Nhật + Hàn</option></select></div>
+    </div>
+    <details>
+      <summary>Ghi chú và chọn nhanh từ món Bayashi TV</summary>
+      <label for="note">Ghi chú thêm</label>
+      <textarea id="note" rows="2" placeholder="Ví dụ: khẩu phần cho 2 người, thêm vị cay…" maxlength="400"></textarea>
+      <label>Món Bayashi TV từng nấu</label>
+      <div class="chips" id="cats"></div>
+      <div class="chips" id="chips"></div>
+    </details>
+    <button class="main" id="go" disabled>Đang kết nối Claude…</button>
+    <p id="msg"></p>
+  </section>
+
+  <section class="card" id="res" data-tab="write" hidden>
+    <div class="bar"><button id="stop" hidden type="button">Dừng</button><button id="copy" type="button">Sao chép</button></div>
+    <div id="out"></div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const dish=$('#dish'),fmt=$('#fmt'),lang=$('#lang'),note=$('#note'),go=$('#go'),stop=$('#stop'),copy=$('#copy'),out=$('#out'),msg=$('#msg'),res=$('#res'),sug=$('#sug'),ideas=$('#ideas'),mood=$('#mood'),smsg=$('#smsg'),have=$('#have');
+let sample=null,ctl=null,raw='';
+
+[].forEach(n=>{
+  const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=n;
+  b.onclick=()=>{dish.value=n;dish.focus()};$('#chips').append(b);
+});
+
+(window.claude&&claude.use?claude.use('sample'):Promise.resolve(null)).then(s=>{
+  sample=s;
+  if(s){go.disabled=false;sug.disabled=false;wk.disabled=false;go.textContent='Tạo content'}
+  else{go.textContent='Không khả dụng';msg.textContent='Trang này cần được mở trong claude.ai để kết nối với Claude.'}
+}).catch(()=>{go.textContent='Không khả dụng'});
+
+function prompt(d){
+  const f=fmt.value==='short'
+    ?'video dọc ngắn 30–60 giây (TikTok/Shorts/Reels), gần như không lời, tập trung hình ảnh và âm thanh ASMR'
+    :'video YouTube 5–8 phút, vừa nấu vừa có lời dẫn ngắn, vui vẻ, thân thiện';
+  const MARKET={us:'Người xem Mỹ. Viết toàn bộ tiêu đề, lời dẫn, chữ trên màn hình, caption và hashtag bằng tiếng Anh tự nhiên kiểu Mỹ, hợp xu hướng TikTok và YouTube Mỹ.',jp:'Người xem Nhật. Viết toàn bộ bằng tiếng Nhật tự nhiên (日本語), giọng dễ thương vui vẻ, hashtag kiểu Nhật.',kr:'Người xem Hàn. Viết toàn bộ bằng tiếng Hàn tự nhiên (한국어), giọng vui tươi, hashtag kiểu Hàn.',all:'Ba thị trường theo thứ tự ưu tiên: Mỹ (English), Nhật (日本語), Hàn (한국어). Nguyên liệu và Kịch bản từng cảnh viết bằng tiếng Anh (dùng chung khi quay); Tiêu đề, Hook, Mô tả và caption, Hashtag viết riêng cho từng thị trường theo thứ tự trên.'};
+  const T={us:'Mỹ, bằng tiếng Anh tự nhiên kiểu Mỹ, hợp xu hướng TikTok và YouTube Mỹ',jp:'Nhật, bằng tiếng Nhật tự nhiên (日本語), giọng dễ thương vui vẻ, hashtag kiểu Nhật',kr:'Hàn, bằng tiếng Hàn tự nhiên (한국어), giọng vui tươi, hashtag kiểu Hàn',all:'ba thị trường theo thứ tự ưu tiên Mỹ (tiếng Anh), Nhật (日本語), Hàn (한국어); Tiêu đề, Hook, Mô tả và caption, Hashtag viết riêng cho từng thị trường theo thứ tự đó; lời dẫn và chữ trên màn hình trong kịch bản viết bằng tiếng Anh dùng chung'};
+  const l='Quy tắc ngôn ngữ: toàn bộ phần hướng dẫn cho người làm video (Nguyên liệu, mô tả hình ảnh, âm thanh, chỉ dẫn quay) viết bằng tiếng Việt, tên nguyên liệu kèm tên tiếng Anh trong ngoặc. Phần nội dung để đăng cho khán giả nước ngoài (Tiêu đề, Hook, lời dẫn và chữ trên màn hình, Mô tả và caption, Hashtag) viết theo thị trường người xem: '+(T[lang.value]||T.us)+'. Ngay dưới mỗi dòng nội dung đăng phải thêm một dòng bắt đầu bằng “→ ” nêu nghĩa tiếng Việt ngắn để người làm video hiểu. Không nhắm tới người xem Việt Nam hay Ấn Độ: nội dung đăng không dùng tiếng Việt hay Hindi, không nhắc dịp lễ hoặc thói quen riêng của hai nước đó.';
+  const lOld=(MARKET[lang.value]||MARKET.us)+' Không nhắm tới người xem Việt Nam hay Ấn Độ: nội dung đăng không dùng tiếng Việt hay Hindi, không nhắc dịp lễ hoặc thói quen riêng của hai nước đó.';
+  const l0={vi:'Viết toàn bộ bằng tiếng Việt.',en:'Viết toàn bộ nội dung bằng tiếng Anh (giữ nguyên tên các mục bằng tiếng Việt).',bi:'Song ngữ: mỗi lời dẫn hoặc dòng chữ trên màn hình có bản tiếng Việt, rồi đến bản tiếng Anh ngay bên dưới.'}[lang.value];
+  return `Bạn là biên tập viên content ẩm thực. Viết content cho một video nấu ăn lấy cảm hứng từ phong cách kênh Bayashi TV: món ăn “dramatic”, khẩu phần lớn, nhiều phô mai, bơ, sốt tan chảy; ý tưởng ĐỘC LẠ, bất ngờ (kết hợp nguyên liệu lạ, cách chế biến hoặc cách trình bày chưa ai nghĩ tới, có một khoảnh khắc “wow” khiến người xem phải xem tới cuối) nhưng vẫn ăn được và ngon thật; âm thanh ASMR (xèo xèo, giòn rụm, sôi lục bục); quay cận cảnh từng bước, tiết tấu nhanh; nhân vật vui vẻ với nụ cười rạng rỡ, lời nói ngắn gọn dễ thương; kết thúc bằng cảnh thưởng thức. Nội dung phải hoàn toàn gốc, không sao chép video hay lời thoại có thật của ai.
+
+Món: ${d}
+Ví dụ một số món kênh từng nấu (để bắt đúng tinh thần): ${ALL.slice().sort(()=>Math.random()-.5).slice(0,20).join('; ')}
+Định dạng: ${f}
+Thị trường người xem và ngôn ngữ: ${l}
+Ghi chú thêm: ${note.value.trim()||'không có'}
+
+Trả về Markdown, đúng thứ tự các mục sau (dùng ## cho tên mục, dấu - cho gạch đầu dòng):
+## Tiêu đề (3 phương án, dưới 70 ký tự, gây tò mò)
+## Điểm độc lạ (điều khiến video khác biệt và gây bất ngờ)
+## Hook 3 giây đầu
+## Nguyên liệu (kèm định lượng cụ thể)
+## Kịch bản từng cảnh (mỗi cảnh gồm: hình ảnh / âm thanh ASMR / chữ trên màn hình hoặc lời dẫn)
+## Mô tả video và caption
+## Hashtag (10–15 hashtag)
+
+Công thức phải nấu được thật, đảm bảo an toàn thực phẩm, định lượng hợp lý. Không thêm lời dẫn nào ngoài các mục trên.`;
+}
+
+function inline(el,t){t.split(/\*\*(.+?)\*\*/g).forEach((s,i)=>{if(!s)return;if(i%2){const b=document.createElement('strong');b.textContent=s;el.append(b)}else el.append(s)})}
+function render(md){
+  out.replaceChildren();let list=null,lt='';
+  for(const line of md.split('\n')){
+    const l=line.trim();if(!l){list=null;continue}
+    let m;
+    if(m=l.match(/^#{1,4}\s+(.*)/)){list=null;const h=document.createElement('h3');inline(h,m[1]);out.append(h)}
+    else if(m=l.match(/^([-*•]|\d+[.)])\s+(.*)/)){
+      const t=/\d/.test(m[1])?'OL':'UL';
+      if(!list||lt!==t){list=document.createElement(t);lt=t;out.append(list)}
+      const li=document.createElement('li');inline(li,m[2]);list.append(li);
+    }else{list=null;const p=document.createElement('p');inline(p,l);out.append(p)}
+  }
+}
+function busy(b){go.disabled=b;stop.hidden=!b;go.textContent=b?'Claude đang viết…':'Tạo content'}
+
+go.onclick=async()=>{
+  const d=dish.value.trim();if(!d){dish.focus();return}showTab('write');
+  ctl=new AbortController();raw='';msg.textContent='';out.replaceChildren();res.hidden=false;busy(true);
+  try{
+    const r=await sample(prompt(d),{signal:ctl.signal,cache:false,onText:({text})=>{raw=text;render(raw)}});
+    if(r&&r.text){raw=r.text;render(raw)}
+  }catch(e){
+    if(e&&e.text){raw=e.text;render(raw)}
+    if(ctl.signal.aborted)msg.textContent='Đã dừng.';
+    else if(e&&e.code==='not_granted')msg.textContent='Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.';
+    else if(e&&e.code==='rate_limited')msg.textContent='Đang quá tải, hãy thử lại sau ít phút.';
+    else msg.textContent='Có lỗi xảy ra, hãy thử lại.';
+  }finally{busy(false)}
+};
+stop.onclick=()=>ctl&&ctl.abort();
+const MENU={
+'Burger & Sandwich':'Burger phô mai|Hamburger khổng lồ|Sandwich bò nướng|Sandwich bò mini|Sandwich gà chiên xù|Sandwich bò tái phô mai|Sandwich bò nướng phô mai|Big Mac|Big Mac thịt heo chiên|Sandwich gà chiên|Sandwich trứng giòn|Sandwich hamburger phô mai|Sandwich chiên|Sandwich Spam và trứng|Sandwich kiểu Ý|Sandwich trứng|Hot dog cá ngừ|Hot dog thịt heo chiên xù|Bánh mì nướng bacon phô mai|Burger bò bacon|Burger gà phô mai|Burger phô mai 2 tầng|Burger phô mai 3 tầng|Burger bacon|Hamburger phô mai'.split('|'),
+'Thịt & Gà':'Bò Wagyu tartare|Bò Wagyu chiên|Bò Wagyu A5 chiên giòn|Bò nướng|Bò Wagyu lòng đỏ trứng|Gà nướng Tandoori|Gà luộc|Gà phủ khoai tây Pringles|Gà núi lửa|Thịt băm chiên nhân phô mai|Ớt nhồi thịt|Bò băm viên|Thịt heo hầm|Xúc xích chiên kimchi phô mai|Gà chiên|Thịt heo chiên xù|Gà cay|Đùi gà tây|Tacos bò|Gà chiên ăn kèm mì Ý'.split('|'),
+'Mì & Cơm':'Mì ramen Nhật|Ramen xào siêu cay|Ramen Ichiraku|Ramen giàu protein|Mì cá hồi khổng lồ|Mì Ý|Xúc xích cuộn mì Ý phô mai|Carbonara thịt heo chiên xù|Carbonara lòng đỏ trứng|Carbonara bò nướng|Pasta sốt cà chua|Pasta hải sản|Ramen cá mú hải sản|Ramen hải sản|Mì trôi|Mì Ý sốt kem hải sản|Cơm chiên khổng lồ|Cơm nguyên liệu thu hoạch|Cơm Paella|Cơm Paella hải sản|Cơm chiên trứng cuộn Nhật|Cơm cuộn rong biển|Cơm cà ri Nhật|Cơm chiên tỏi|Cơm chiên phô mai'.split('|'),
+'Hải sản':'Tôm hùm|Tôm hùm nướng|Mực|Mực chiên|Hàu|Hàu chiên|Tôm|Tôm tempura|Tôm bơ tỏi|Tôm phô mai|Sò điệp|Sò điệp nướng|Sò điệp đút lò phô mai|Cá smelt chiên|Cua|Cua nước ngọt|Lẩu cua|Sashimi|Đĩa sashimi|Bạch tuộc|Các món bạch tuộc|Bào ngư|Bào ngư chiên|Lẩu hải sản|Cá tráp nướng muối|Bánh cá ngừ wasabi|Tacos cá ngừ|Crepe tôm phô mai|Crepe tôm chiên|Cá chiên|Cá nướng'.split('|'),
+'Phô mai, trứng, rau củ':'Phô mai chiên|Phô mai chiên mini|Phô mai que mozzarella|Phô mai chiên quế|Donut khoai tây hành tây phô mai|Spam phô mai|Trứng lòng đào và dưa leo|Dưa leo muối, trứng và kimchi|Salad rau củ|Đậu nành lên men Nhật (Natto)|Kimchi Hàn Quốc|Kimchi dưa hấu|Súp hành tây|Cà tím|Các món cà tím'.split('|'),
+'Tráng miệng':'Bánh chocolate|Chocolate chiên|Chocolate dâu tây|Chocolate Dubai Pringles|Bánh pudding|Bánh pancake|Pancake xúc xích|Bánh mì nướng mứt|Kem gạo|Kem|Bánh ốc quế chiên|Món tráng miệng táo|Món tráng miệng dưa lưới'.split('|'),
+'Pizza & Fast food':'Pizza truyền thống|Pizza sáng tạo|Pizza gà|Pizza phô mai|Pizza bacon|Pizza nhiều loại thịt|Khoai tây chiên dài|Khoai tây chiên|Gà McNuggets khổng lồ|Gà viên|Phần ăn Happy Meal|Phần ăn Big Mac'.split('|')};
+const ALL=Object.values(MENU).flat();
+function showCat(k){
+  [...$('#cats').children].forEach(c=>c.classList.toggle('on',c.textContent===k));
+  $('#chips').replaceChildren();
+  MENU[k].forEach(n=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=n;b.onclick=()=>{dish.value=n;dish.focus()};$('#chips').append(b)});
+}
+Object.keys(MENU).forEach(k=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=k;b.onclick=()=>showCat(k);$('#cats').append(b)});
+showCat(Object.keys(MENU)[0]);
+
+const wk=$('#wk'),week=$('#week'),wmsg=$('#wmsg'),wdays=$('#wdays'),wbud=$('#wbud');
+let shop='';
+async function clip(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}}
+function heading(t){const h=document.createElement('h3');h.textContent=t;week.append(h)}
+let state=null;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayDate=i=>{const [y,m,d]=state.start.split('-').map(Number);return new Date(y,m-1,d+i)};
+const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it.emoji||'🛒')}:{name:String(it),emoji:'🛒'};
+const wkLbl=()=>state?'Tạo lịch mới (thay lịch đã lưu)':'Lên lịch tuần và danh sách đi chợ';
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+/* Lưu lịch lên server (Cloudflare Worker -> ghi vào lich-tuan.txt trong repo GitHub), giống banhkemsinhnhat */
+const SAVE_URL='';  // <<< DÁN ĐỊA CHỈ WORKER VÀO ĐÂY, ví dụ https://lich-tuan.ten-ban.workers.dev
+let sending=false;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+function post(v){return fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:v,keepalive:true}).then(r=>{if(!r.ok)throw 0})}
+function flushPending(){
+  const v=lsGet('pendingPlan');
+  if(sending||!SAVE_URL||!v)return;
+  sending=true;
+  post(v).then(()=>{if(lsGet('pendingPlan')===v)lsDel('pendingPlan');sending=false;flushPending()},()=>{sending=false});
+}
+function save(){
+  const v=JSON.stringify(state);
+  lsSet('plan',v);
+  if(SAVE_URL){lsSet('pendingPlan',v);flushPending()}
+}
+addEventListener('online',flushPending);
+async function initStore(){
+  let raw=lsGet('plan');
+  if(SAVE_URL&&!lsGet('pendingPlan')){
+    try{const r=await fetch(SAVE_URL);if(r.ok){const t=(await r.text()).trim();if(t){raw=t;lsSet('plan',t)}}}catch(e){}
+  }
+  try{if(raw&&!state){state=JSON.parse(raw);state.shopping=state.shopping||[];renderWeek();wmsg.textContent='Đã mở lại lịch tuần đã lưu.'}}catch(e){}
+  flushPending();
+}
+function ingRow(it,box){
+  const l=el('label','ck');
+  if(box){const c=document.createElement('input');c.type='checkbox';l.append(c)}
+  l.append(el('span','em',it.emoji),el('span',null,it.name));return l;
+}
+function renderWeek(){
+  week.replaceChildren();shop='';wk.textContent=wkLbl();gen.open=!state;
+  if(!state)return;
+  heading('Lịch quay trong tuần');
+  const today=iso(new Date());
+  state.days.forEach((x,i)=>{
+    const dt=dayDate(i),d=el('details','day'),b=el('div','in');
+    const s=el('summary',null,dt.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'})+': '+x.dish);
+    if(iso(dt)===today){s.append(el('span','tag','Hôm nay'));d.open=true}
+    b.append(el('p',null,x.angle),el('p',null,'Nguyên liệu của ngày này:'));
+    x.ingredients.forEach(it=>b.append(ingRow(it,false)));
+    const a=el('div','acts'),w=el('button','chip','Viết kịch bản'),r=el('button','chip','Đổi món');
+    w.type=r.type='button';
+    w.onclick=()=>{if(go.disabled)return;dish.value=x.dish;note.value=x.angle;go.click();res.scrollIntoView({behavior:'smooth'})};
+    r.onclick=()=>swap(i,r);
+    a.append(w,r);b.append(a);d.append(s,b);week.append(d);
+  });
+  heading('Danh sách đi chợ 1 lần');
+  state.shopping.forEach(g=>{
+    heading(g.group);shop+=g.group+'\n';
+    g.items.forEach(it=>{week.append(ingRow(it,true));shop+='- '+it.emoji+' '+it.name+'\n'});
+    shop+='\n';
+  });
+  if(state.tip)week.append(el('p',null,'Mẹo: '+state.tip));
+  const cb=el('button','chip','Sao chép danh sách đi chợ');cb.type='button';
+  cb.onclick=async()=>{await clip(shop);cb.textContent='Đã sao chép ✓';setTimeout(()=>cb.textContent='Sao chép danh sách đi chợ',1600)};
+  week.append(cb);
+}
+async function swap(i,btn){
+  if(!sample||!state)return;
+  const old=state.days[i],others=state.days.filter((_,k)=>k!==i).map(d=>d.dish).join('; ');
+  const bought=state.shopping.map(g=>g.items.map(t=>t.name).join(', ')).join('; ');
+  btn.disabled=true;btn.textContent='Đang đổi…';wmsg.textContent='';
+  const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món độc lạ, dramatic, âm thanh ASMR), video cho khán giả Mỹ, Nhật, Hàn. Người dùng không thích món "${old.dish}" và muốn đổi sang một món khác ĐỘC LẠ, bất ngờ nhưng nấu được thật và ngon thật tại nhà.
+Các món khác trong tuần (không được trùng): ${others}.
+Người dùng đã đi chợ mua: ${bought}. Ưu tiên món dùng nguyên liệu trong danh sách đã mua; chỉ thêm tối đa 3 nguyên liệu mới dễ mua và ghi vào "extra".
+Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
+{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"định lượng và tên nguyên liệu cho món này","emoji":"🍗"}],"extra":[{"name":"nguyên liệu cần mua thêm","emoji":"🧀"}]}
+Viết bằng tiếng Việt, mỗi nguyên liệu kèm đúng một emoji.`;
+  try{
+    const r=await sample.json(q,{cache:false});
+    if(!r||!r.dish)throw new Error('empty');
+    state.days[i]={dish:String(r.dish),angle:String(r.angle||''),ingredients:(Array.isArray(r.ingredients)?r.ingredients:[]).map(itm)};
+    const ex=(Array.isArray(r.extra)?r.extra:[]).map(itm);
+    if(ex.length){let g=state.shopping.find(x=>x.group==='🛒 Mua thêm');if(!g){g={group:'🛒 Mua thêm',items:[]};state.shopping.push(g)}g.items.push(...ex)}
+    save();renderWeek();
+    const ds=week.querySelectorAll('details.day');if(ds[i])ds[i].open=true;
+    wmsg.textContent=ex.length?'Đã đổi món. Cần mua thêm vài thứ, đã thêm vào mục Mua thêm.':'Đã đổi món, không cần mua thêm gì.';
+  }catch(e){wmsg.textContent='Không đổi được món, hãy thử lại.';btn.disabled=false;btn.textContent='Đổi món'}
+}
+wk.onclick=async()=>{
+  wmsg.textContent='';wk.disabled=true;wk.textContent='Claude đang lên lịch…';
+  const today=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
+  const n=wdays.value,h=have.value.trim();
+  const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món “dramatic”, khẩu phần lớn, ý tưởng độc lạ, âm thanh ASMR). Hôm nay là ${today}. Video dành cho người xem nước ngoài, ưu tiên Mỹ, rồi Nhật, rồi Hàn (không nhắm Việt Nam hay Ấn Độ).
+Một số món kênh từng nấu để hiểu tinh thần: ${ALL.slice().sort(()=>Math.random()-.5).slice(0,25).join('; ')}.
+Hãy lên lịch ${n} video cho ${n} ngày liên tiếp bắt đầu từ hôm nay, mỗi ngày một món ĐỘC LẠ, bất ngờ nhưng nấu được thật và ngon thật tại nhà.
+Mục tiêu: người làm đi chợ MỘT LẦN cho cả tuần. Vì vậy chọn các món dùng chung nhiều nguyên liệu (cùng loại thịt, hải sản, rau, phô mai, trứng, sốt...) để danh sách mua gọn; xếp món cần đồ tươi dễ hỏng (hải sản, rau lá) vào những ngày đầu, món dùng đồ khô hoặc đồ đông lạnh vào cuối tuần.
+Mức chi tiêu: ${wbud.value||'không giới hạn'}. Phong cách mong muốn: ${mood.value||'không yêu cầu'}.
+${h?`Đã có sẵn ở nhà (ưu tiên dùng, không cần ghi vào danh sách mua): ${h}.`:''}
+Mỗi ngày phải liệt kê đầy đủ nguyên liệu của riêng món đó, kèm định lượng cụ thể (g, ml, quả, gói...). Danh sách mua là tổng hợp đã gộp số lượng của tất cả các ngày (trừ đồ đã có sẵn), chia theo khu vực chợ; tên nhóm bắt đầu bằng một emoji phù hợp; mỗi nguyên liệu kèm đúng một emoji dễ nhận biết nhất (ví dụ 🍗 cho thịt gà, 🧀 cho phô mai, 🥚 cho trứng). Tất cả viết bằng tiếng Việt.
+Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
+{"days":[{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"500 g ức gà","emoji":"🍗"}]}],"shopping":[{"group":"🥩 Thịt và hải sản","items":[{"name":"1,5 kg ức gà","emoji":"🍗"}]}],"tip":"một câu mẹo bảo quản nguyên liệu trong tuần"}`;
+  try{
+    const r=await sample.json(q,{cache:false});
+    const days=(Array.isArray(r&&r.days)?r.days:[]).map(x=>({dish:String(x.dish||''),angle:String(x.angle||''),ingredients:(Array.isArray(x.ingredients)?x.ingredients:[]).map(itm)}));
+    if(!days.length)throw new Error('empty');
+    state={start:iso(new Date()),days,shopping:(Array.isArray(r.shopping)?r.shopping:[]).map(g=>({group:String(g.group||''),items:(Array.isArray(g.items)?g.items:[]).map(itm)})),tip:String(r.tip||'')};
+    save();renderWeek();wmsg.textContent='Đã lưu lịch. Bấm vào từng ngày để xem chi tiết, viết kịch bản hoặc đổi món.';
+  }catch(e){
+    wmsg.textContent=e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.':e&&e.code==='rate_limited'?'Đang quá tải, hãy thử lại sau ít phút.':'Không lên được lịch, hãy thử lại.';
+  }finally{wk.disabled=false;wk.textContent=wkLbl()}
+};
+const gen=$('#gen'),haveBox=$('#havebox'),slots={plan:$('#slot-plan'),ideas:$('#slot-ideas')};
+function showTab(t){
+  document.body.dataset.t=t;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===t));
+  if(slots[t])slots[t].prepend(haveBox);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.go));
+slots.plan.prepend(haveBox);
+initStore();
+
+const lbl=()=>have.value.trim()?'Gợi ý món từ nguyên liệu này':'Gợi ý món cho hôm nay';
+have.oninput=()=>{if(!sug.disabled)sug.textContent=lbl()};
+sug.onclick=async()=>{
+  smsg.textContent='';ideas.replaceChildren();sug.disabled=true;sug.textContent='Claude đang nghĩ món…';
+  const today=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
+  const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món “dramatic”, khẩu phần lớn, phô mai, bơ, sốt tan chảy, âm thanh giòn xèo). Hôm nay là ${today}. Video dành cho người xem nước ngoài, ưu tiên Mỹ, rồi Nhật, rồi Hàn (không nhắm Việt Nam hay Ấn Độ): chọn món và điểm độc lạ dễ hấp dẫn khán giả các nước này, có thể tận dụng dịp lễ và xu hướng ăn uống đang hot ở đó. Hãy đề xuất 6 ý tưởng video nấu ăn ĐỘC LẠ, bất ngờ, khác hẳn món quen thuộc (kết hợp nguyên liệu lạ, cách nấu hoặc cách trình bày chưa ai làm, có khoảnh khắc “wow”) nhưng vẫn nấu được và ngon thật. Có thể tận dụng mùa, dịp lễ hoặc xu hướng nếu hợp.
+Danh sách món kênh Bayashi TV từng nấu, để bạn hiểu tinh thần và độ đa dạng (có thể lấy một món rồi biến tấu độc lạ, hoặc nghĩ món mới cùng tinh thần, không bắt buộc chọn trong danh sách): ${ALL.join('; ')}.
+Phong cách mong muốn: ${mood.value||'không yêu cầu'}.
+${have.value.trim()?`Nguyên liệu người dùng đang có: ${have.value.trim()}. Mỗi món CHỈ dùng chủ yếu những nguyên liệu này (được thêm gia vị cơ bản và tối đa 2 nguyên liệu phụ dễ mua), kết hợp theo cách độc lạ, bất ngờ. Ghi rõ trong "angle" món dùng nguyên liệu nào và điểm độc lạ là gì.`:''}
+Mỗi ý gồm "dish" (tên món, ngắn gọn bằng tiếng Việt) và "angle" (một câu nêu điểm độc lạ khiến người xem bất ngờ). Các món phải nấu được thật tại nhà và mỗi món một kiểu khác nhau.
+Chỉ trả về một mảng JSON gồm 6 đối tượng {"dish":"...","angle":"..."}, không thêm chữ nào khác.`;
+  try{
+    const arr=await sample.json(q,{cache:false});
+    (Array.isArray(arr)?arr:[]).slice(0,6).forEach(x=>{
+      const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('span');
+      b.className='idea';b.type='button';t.textContent=String(x.dish||'');s.textContent=String(x.angle||'');
+      b.append(t,s);
+      b.onclick=()=>{if(go.disabled)return;dish.value=t.textContent;const h=have.value.trim();if(h)note.value='Dùng chủ yếu nguyên liệu sẵn có: '+h+'. '+s.textContent;go.click();res.scrollIntoView({behavior:'smooth'})};
+      ideas.append(b);
+    });
+    if(ideas.children.length)smsg.textContent='Bấm vào một món để viết kịch bản luôn.';
+    else smsg.textContent='Chưa có gợi ý, hãy thử lại.';
+  }catch(e){
+    smsg.textContent=e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.':e&&e.code==='rate_limited'?'Đang quá tải, hãy thử lại sau ít phút.':'Không lấy được gợi ý, hãy thử lại.';
+  }finally{sug.disabled=false;sug.textContent=lbl()}
+};
+copy.onclick=async()=>{
+  if(!raw)return;
+  try{await navigator.clipboard.writeText(raw)}catch(e){
+    const t=document.createElement('textarea');t.value=raw;document.body.append(t);t.select();
+    try{document.execCommand('copy')}catch(_){}t.remove();
+  }
+  copy.textContent='Đã sao chép ✓';setTimeout(()=>copy.textContent='Sao chép',1600);
+};
+dish.addEventListener('keydown',e=>{if(e.key==='Enter'&&!go.disabled)go.click()});
+</script>
+</body>
+</html>
