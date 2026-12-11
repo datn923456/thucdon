@@ -70,8 +70,23 @@ button:disabled{opacity:.55;cursor:default}
     <div class="row"><input id="newkey" placeholder="sk-ant-... (Claude) hoặc AIza... (Gemini miễn phí)" autocomplete="off" spellcheck="false"><button class="btn" id="addkey" type="button">Thêm key</button></div>
     <div id="keylist"></div>
     <p class="sub">Có nhiều key thì trang tự chuyển sang key kế tiếp khi key hiện tại hết hạn mức. Key chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài nhà cung cấp AI.</p>
-    <label for="model">Mô hình Claude</label>
-    <select id="model"><option value="claude-haiku-5-5">Haiku 5.5 (rẻ, nhanh)</option><option value="claude-sonnet-5-5">Sonnet 5.5 (viết hay hơn)</option></select>
+    <div class="row">
+      <div>
+        <label for="gmodel">Mô hình Gemini</label>
+        <select id="gmodel">
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash (nhanh, mặc định)</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (nhẹ, tiết kiệm)</option>
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (thế hệ mới)</option>
+        </select>
+      </div>
+      <div>
+        <label for="model">Mô hình Claude</label>
+        <select id="model">
+          <option value="claude-haiku-5-5">Haiku 5.5 (rẻ, nhanh)</option>
+          <option value="claude-sonnet-5-5">Sonnet 5.5 (viết hay hơn)</option>
+        </select>
+      </div>
+    </div>
     <label for="surl">Địa chỉ Worker lưu lịch (không bắt buộc)</label>
     <div class="row"><input id="surl" placeholder="https://lich-tuan.ten-ban.workers.dev" autocomplete="off"><button class="btn" id="saveurl" type="button">Lưu địa chỉ</button></div>
     <p id="cmsg" class="sub"></p>
@@ -138,7 +153,7 @@ button:disabled{opacity:.55;cursor:default}
       <div class="chips" id="cats"></div>
       <div class="chips" id="chips"></div>
     </details>
-    <button class="main" id="go" disabled>Đang kết nối Claude…</button>
+    <button class="main" id="go" disabled>Đang kết nối AI…</button>
     <p id="msg"></p>
   </section>
 
@@ -165,6 +180,7 @@ const setKeys=k=>{try{localStorage.setItem('apiKeys',JSON.stringify(k))}catch(e)
 const getIdx=()=>{try{return +localStorage.getItem('keyIdx')||0}catch(e){return 0}};
 const setIdx=i=>{try{localStorage.setItem('keyIdx',String(i))}catch(e){}};
 const getModel=()=>{try{return localStorage.getItem('model')||'claude-haiku-5-5'}catch(e){return'claude-haiku-5-5'}};
+const getGeminiModel=()=>{try{return localStorage.getItem('geminiModel')||'gemini-3.8-flash'}catch(e){return'gemini-3.8-flash'}};
 function llmErr(code,m,rotate){const e=new Error(m||code);e.code=code;e.rotate=!!rotate;return e}
 async function httpCheck(r){
   if(r.ok)return;
@@ -180,7 +196,7 @@ async function runClaude(key,prompt,o){
   return readSSE(r,o,j=>j.type==='content_block_delta'&&j.delta&&j.delta.text||'');
 }
 async function runGemini(key,prompt,o){
-  const m='gemini-2.5-flash',base='https://generativelanguage.googleapis.com/v1beta/models/'+m;
+  const m=getGeminiModel(),base='https://generativelanguage.googleapis.com/v1beta/models/'+m;
   const body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(o.json?{generationConfig:{responseMimeType:'application/json'}}:{})});
   const r=await fetch(base+(o.json?':generateContent':':streamGenerateContent?alt=sse'),{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body});
   await httpCheck(r);
@@ -236,11 +252,8 @@ function prompt(d){
   const f=fmt.value==='short'
     ?'video dọc ngắn 30–60 giây (TikTok/Shorts/Reels), gần như không lời, tập trung hình ảnh và âm thanh ASMR'
     :'video YouTube 5–8 phút, vừa nấu vừa có lời dẫn ngắn, vui vẻ, thân thiện';
-  const MARKET={us:'Người xem Mỹ. Viết toàn bộ tiêu đề, lời dẫn, chữ trên màn hình, caption và hashtag bằng tiếng Anh tự nhiên kiểu Mỹ, hợp xu hướng TikTok và YouTube Mỹ.',jp:'Người xem Nhật. Viết toàn bộ bằng tiếng Nhật tự nhiên (日本語), giọng dễ thương vui vẻ, hashtag kiểu Nhật.',kr:'Người xem Hàn. Viết toàn bộ bằng tiếng Hàn tự nhiên (한국어), giọng vui tươi, hashtag kiểu Hàn.',all:'Ba thị trường theo thứ tự ưu tiên: Mỹ (English), Nhật (日本語), Hàn (한국어). Nguyên liệu và Kịch bản từng cảnh viết bằng tiếng Anh (dùng chung khi quay); Tiêu đề, Hook, Mô tả và caption, Hashtag viết riêng cho từng thị trường theo thứ tự trên.'};
   const T={us:'Mỹ, bằng tiếng Anh tự nhiên kiểu Mỹ, hợp xu hướng TikTok và YouTube Mỹ',jp:'Nhật, bằng tiếng Nhật tự nhiên (日本語), giọng dễ thương vui vẻ, hashtag kiểu Nhật',kr:'Hàn, bằng tiếng Hàn tự nhiên (한국어), giọng vui tươi, hashtag kiểu Hàn',all:'ba thị trường theo thứ tự ưu tiên Mỹ (tiếng Anh), Nhật (日本語), Hàn (한국어); Tiêu đề, Hook, Mô tả và caption, Hashtag viết riêng cho từng thị trường theo thứ tự đó; lời dẫn và chữ trên màn hình trong kịch bản viết bằng tiếng Anh dùng chung'};
   const l='Quy tắc ngôn ngữ: toàn bộ phần hướng dẫn cho người làm video (Nguyên liệu, mô tả hình ảnh, âm thanh, chỉ dẫn quay) viết bằng tiếng Việt, tên nguyên liệu kèm tên tiếng Anh trong ngoặc. Phần nội dung để đăng cho khán giả nước ngoài (Tiêu đề, Hook, lời dẫn và chữ trên màn hình, Mô tả và caption, Hashtag) viết theo thị trường người xem: '+(T[lang.value]||T.us)+'. Ngay dưới mỗi dòng nội dung đăng phải thêm một dòng bắt đầu bằng “→ ” nêu nghĩa tiếng Việt ngắn để người làm video hiểu. Không nhắm tới người xem Việt Nam hay Ấn Độ: nội dung đăng không dùng tiếng Việt hay Hindi, không nhắc dịp lễ hoặc thói quen riêng của hai nước đó.';
-  const lOld=(MARKET[lang.value]||MARKET.us)+' Không nhắm tới người xem Việt Nam hay Ấn Độ: nội dung đăng không dùng tiếng Việt hay Hindi, không nhắc dịp lễ hoặc thói quen riêng của hai nước đó.';
-  const l0={vi:'Viết toàn bộ bằng tiếng Việt.',en:'Viết toàn bộ nội dung bằng tiếng Anh (giữ nguyên tên các mục bằng tiếng Việt).',bi:'Song ngữ: mỗi lời dẫn hoặc dòng chữ trên màn hình có bản tiếng Việt, rồi đến bản tiếng Anh ngay bên dưới.'}[lang.value];
   return `Bạn là biên tập viên content ẩm thực. Viết content cho một video nấu ăn lấy cảm hứng từ phong cách kênh Bayashi TV: món ăn “dramatic”, khẩu phần lớn, nhiều phô mai, bơ, sốt tan chảy; ý tưởng ĐỘC LẠ, bất ngờ (kết hợp nguyên liệu lạ, cách chế biến hoặc cách trình bày chưa ai nghĩ tới, có một khoảnh khắc “wow” khiến người xem phải xem tới cuối) nhưng vẫn ăn được và ngon thật; âm thanh ASMR (xèo xèo, giòn rụm, sôi lục bục); quay cận cảnh từng bước, tiết tấu nhanh; nhân vật vui vẻ với nụ cười rạng rỡ, lời nói ngắn gọn dễ thương; kết thúc bằng cảnh thưởng thức. Nội dung phải hoàn toàn gốc, không sao chép video hay lời thoại có thật của ai.
 
 Món: ${d}
@@ -275,7 +288,7 @@ function render(md){
     }else{list=null;const p=document.createElement('p');inline(p,l);out.append(p)}
   }
 }
-function busy(b){go.disabled=b;stop.hidden=!b;go.textContent=b?'Claude đang viết…':'Tạo content'}
+function busy(b){go.disabled=b;stop.hidden=!b;go.textContent=b?'AI đang viết…':'Tạo content'}
 
 go.onclick=async()=>{
   const d=dish.value.trim();if(!d){dish.focus();return}showTab('write');
@@ -319,8 +332,7 @@ const dayDate=i=>{const [y,m,d]=state.start.split('-').map(Number);return new Da
 const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it.emoji||'🛒')}:{name:String(it),emoji:'🛒'};
 const wkLbl=()=>state?'Tạo lịch mới (thay lịch đã lưu)':'Lên lịch tuần và danh sách đi chợ';
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-/* Lưu lịch lên server (Cloudflare Worker -> ghi vào lich-tuan.txt trong repo GitHub), giống banhkemsinhnhat */
-let SAVE_URL='https://thucdon.datn923456.workers.dev';  // nhập ở ⚙️ Cài đặt
+let SAVE_URL='https://thucdon.datn923456.workers.dev';
 let sending=false;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -403,7 +415,7 @@ Viết bằng tiếng Việt, mỗi nguyên liệu kèm đúng một emoji.`;
   }catch(e){wmsg.textContent='Không đổi được món, hãy thử lại.';btn.disabled=false;btn.textContent='Đổi món'}
 }
 wk.onclick=async()=>{
-  wmsg.textContent='';wk.disabled=true;wk.textContent='Claude đang lên lịch…';
+  wmsg.textContent='';wk.disabled=true;wk.textContent='AI đang lên lịch…';
   const today=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
   const n=wdays.value,h=have.value.trim();
   const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món “dramatic”, khẩu phần lớn, ý tưởng độc lạ, âm thanh ASMR). Hôm nay là ${today}. Video dành cho người xem nước ngoài, ưu tiên Mỹ, rồi Nhật, rồi Hàn (không nhắm Việt Nam hay Ấn Độ).
@@ -450,12 +462,13 @@ function renderKeys(){
   });
   if(!keys.length)box.append(el('p','sub','Chưa có key nào.'));
 }
-$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#model').value=getModel();$('#surl').value=SAVE_URL}};
+$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL}};
 $('#addkey').onclick=()=>{
   const k=$('#newkey').value.trim();
   if(!/^(sk-ant-|AIza)/.test(k)){cmsg.textContent='Key không đúng dạng. Key Claude bắt đầu bằng sk-ant-, key Gemini bắt đầu bằng AIza.';return}
   const a=getKeys();if(!a.includes(k))a.push(k);setKeys(a);$('#newkey').value='';cmsg.textContent='Đã thêm key.';renderKeys();
 };
+$('#gmodel').onchange=e=>{try{localStorage.setItem('geminiModel',e.target.value)}catch(_){}};
 $('#model').onchange=e=>{try{localStorage.setItem('model',e.target.value)}catch(_){}};
 $('#saveurl').onclick=()=>{
   SAVE_URL=$('#surl').value.trim().replace(/\/+$/,'');lsSet('saveUrl',SAVE_URL);
@@ -471,7 +484,7 @@ initStore();
 const lbl=()=>have.value.trim()?'Gợi ý món từ nguyên liệu này':'Gợi ý món cho hôm nay';
 have.oninput=()=>{if(!sug.disabled)sug.textContent=lbl()};
 sug.onclick=async()=>{
-  smsg.textContent='';ideas.replaceChildren();sug.disabled=true;sug.textContent='Claude đang nghĩ món…';
+  smsg.textContent='';ideas.replaceChildren();sug.disabled=true;sug.textContent='AI đang nghĩ món…';
   const today=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
   const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món “dramatic”, khẩu phần lớn, phô mai, bơ, sốt tan chảy, âm thanh giòn xèo). Hôm nay là ${today}. Video dành cho người xem nước ngoài, ưu tiên Mỹ, rồi Nhật, rồi Hàn (không nhắm Việt Nam hay Ấn Độ): chọn món và điểm độc lạ dễ hấp dẫn khán giả các nước này, có thể tận dụng dịp lễ và xu hướng ăn uống đang hot ở đó. Hãy đề xuất 6 ý tưởng video nấu ăn ĐỘC LẠ, bất ngờ, khác hẳn món quen thuộc (kết hợp nguyên liệu lạ, cách nấu hoặc cách trình bày chưa ai làm, có khoảnh khắc “wow”) nhưng vẫn nấu được và ngon thật. Có thể tận dụng mùa, dịp lễ hoặc xu hướng nếu hợp.
 Danh sách món kênh Bayashi TV từng nấu, để bạn hiểu tinh thần và độ đa dạng (có thể lấy một món rồi biến tấu độc lạ, hoặc nghĩ món mới cùng tinh thần, không bắt buộc chọn trong danh sách): ${ALL.join('; ')}.
