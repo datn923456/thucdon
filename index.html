@@ -384,7 +384,7 @@ async function pullSettings(merge){
     const t=(await r.text()).trim();
     if(!t)return 'empty';
     const d=JSON.parse(t);
-    if(Array.isArray(d.apiKeys)){
+    if(Array.isArray(d.apiKeys)&&(merge||d.apiKeys.length)){
       let ks=d.apiKeys.filter(k=>typeof k==='string'&&k);
       if(merge)getKeys().forEach(k=>{if(!ks.includes(k))ks.push(k)});
       setKeys(ks);
@@ -497,7 +497,8 @@ function renderKeys(){
   });
   if(!keys.length)box.append(el('p','sub','Chưa có key nào.'));
 }
-$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL;$('#spass').value=getPass()}};
+const fillCfg=()=>{renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL;$('#spass').value=getPass()};
+$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden)fillCfg()};
 $('#addkey').onclick=()=>{
   const k=$('#newkey').value.trim();
   if(k.length<16||/\s/.test(k)){cmsg.textContent='Key không hợp lệ, hãy kiểm tra lại.';return}
@@ -527,8 +528,8 @@ $('#savepass').onclick=async()=>{
   cmsg.textContent=ok?'Đã đồng bộ key và cài đặt với Worker.':'Không ghi được lên Worker, kiểm tra lại token GitHub.';
 };
 const autoOpen=!getKeys().length&&!(window.claude&&claude.use);
-if(autoOpen)cfg.hidden=false,renderKeys();
-pullSettings(false).then(st=>{if(st==='ok'){renderKeys();if(autoOpen&&getKeys().length)cfg.hidden=true}});
+if(autoOpen)cfg.hidden=false,fillCfg();
+pullSettings(false).then(st=>{if(st==='ok'){fillCfg();if(autoOpen&&getKeys().length)cfg.hidden=true}});
 
 
 initStore();
