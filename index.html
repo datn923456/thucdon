@@ -67,7 +67,7 @@ button:disabled{opacity:.55;cursor:default}
   <section class="card" id="cfg" hidden>
     <h2>Cài đặt kết nối</h2>
     <label for="newkey">Thêm key AI</label>
-    <div class="row"><input id="newkey" placeholder="sk-ant-... (Claude) hoặc AIza... (Gemini miễn phí)" autocomplete="off" spellcheck="false"><button class="btn" id="addkey" type="button">Thêm key</button></div>
+    <div class="row"><input id="newkey" placeholder="sk-ant-... (Claude) hoặc AQ... / AIza... (Gemini)" autocomplete="off" spellcheck="false"><button class="btn" id="addkey" type="button">Thêm key</button></div>
     <div id="keylist"></div>
     <p class="sub">Có nhiều key thì trang tự chuyển sang key kế tiếp khi key hiện tại hết hạn mức. Key chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài nhà cung cấp AI.</p>
     <div class="row">
@@ -181,6 +181,7 @@ const getIdx=()=>{try{return +localStorage.getItem('keyIdx')||0}catch(e){return 
 const setIdx=i=>{try{localStorage.setItem('keyIdx',String(i))}catch(e){}};
 const getModel=()=>{try{return localStorage.getItem('model')||'claude-haiku-5-5'}catch(e){return'claude-haiku-5-5'}};
 const getGeminiModel=()=>{try{return localStorage.getItem('geminiModel')||'gemini-3.8-flash'}catch(e){return'gemini-3.8-flash'}};
+const isClaudeKey=k=>/^sk-ant-/.test(String(k||'').trim());
 function llmErr(code,m,rotate){const e=new Error(m||code);e.code=code;e.rotate=!!rotate;return e}
 async function httpCheck(r){
   if(r.ok)return;
@@ -233,7 +234,7 @@ async function callLLM(prompt,o={}){
   for(let n=0;n<keys.length;n++){
     const i=(getIdx()+n)%keys.length,k=keys[i];
     try{
-      const t=await(k.startsWith('AIza')?runGemini:runClaude)(k,prompt,o);
+      const t=await(isClaudeKey(k)?runClaude:runGemini)(k,prompt,o);
       setIdx(i);
       return o.json?parseJSON(t):{text:t};
     }catch(e){
@@ -454,7 +455,7 @@ function renderKeys(){
   box.replaceChildren();
   keys.forEach((k,i)=>{
     const r=el('div','ck');
-    r.append(el('span',null,(i===cur?'▶ ':'')+(k.startsWith('AIza')?'Gemini ':'Claude ')+mask(k)));
+    r.append(el('span',null,(i===cur?'▶ ':'')+(isClaudeKey(k)?'Claude ':'Gemini ')+mask(k)));
     const u=el('button','chip','Dùng key này'),d=el('button','chip','Xóa');u.type=d.type='button';
     u.onclick=()=>{setIdx(i);renderKeys()};
     d.onclick=()=>{const a=getKeys();a.splice(i,1);setKeys(a);setIdx(0);renderKeys()};
@@ -465,7 +466,7 @@ function renderKeys(){
 $('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL}};
 $('#addkey').onclick=()=>{
   const k=$('#newkey').value.trim();
-  if(!/^(sk-ant-|AIza)/.test(k)){cmsg.textContent='Key không đúng dạng. Key Claude bắt đầu bằng sk-ant-, key Gemini bắt đầu bằng AIza.';return}
+  if(k.length<16||/\s/.test(k)){cmsg.textContent='Key không hợp lệ, hãy kiểm tra lại.';return}
   const a=getKeys();if(!a.includes(k))a.push(k);setKeys(a);$('#newkey').value='';cmsg.textContent='Đã thêm key.';renderKeys();
 };
 $('#gmodel').onchange=e=>{try{localStorage.setItem('geminiModel',e.target.value)}catch(_){}};
