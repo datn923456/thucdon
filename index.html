@@ -61,8 +61,21 @@ button:disabled{opacity:.55;cursor:default}
 </head>
 <body data-t="plan">
 <div class="wrap">
-  <h1>🍳 Bếp Content</h1>
+  <div class="head"><h1>🍳 Bếp Content</h1><button class="btn" id="gear" type="button">⚙️ Cài đặt</button></div>
   <p class="sub">Kịch bản nấu ăn kiểu Bayashi TV cho khán giả Mỹ, Nhật, Hàn.</p>
+
+  <section class="card" id="cfg" hidden>
+    <h2>Cài đặt kết nối</h2>
+    <label for="newkey">Thêm key AI</label>
+    <div class="row"><input id="newkey" placeholder="sk-ant-... (Claude) hoặc AIza... (Gemini miễn phí)" autocomplete="off" spellcheck="false"><button class="btn" id="addkey" type="button">Thêm key</button></div>
+    <div id="keylist"></div>
+    <p class="sub">Có nhiều key thì trang tự chuyển sang key kế tiếp khi key hiện tại hết hạn mức. Key chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài nhà cung cấp AI.</p>
+    <label for="model">Mô hình Claude</label>
+    <select id="model"><option value="claude-haiku-5-5">Haiku 5.5 (rẻ, nhanh)</option><option value="claude-sonnet-5-5">Sonnet 5.5 (viết hay hơn)</option></select>
+    <label for="surl">Địa chỉ Worker lưu lịch (không bắt buộc)</label>
+    <div class="row"><input id="surl" placeholder="https://lich-tuan.ten-ban.workers.dev" autocomplete="off"><button class="btn" id="saveurl" type="button">Lưu địa chỉ</button></div>
+    <p id="cmsg" class="sub"></p>
+  </section>
   <nav class="tabs" id="tabs">
     <button data-go="plan" class="on" type="button">📅 Lịch tuần</button>
     <button data-go="ideas" type="button">💡 Gợi ý món</button>
@@ -145,11 +158,79 @@ let sample=null,ctl=null,raw='';
   b.onclick=()=>{dish.value=n;dish.focus()};$('#chips').append(b);
 });
 
-(window.claude&&claude.use?claude.use('sample'):Promise.resolve(null)).then(s=>{
-  sample=s;
-  if(s){go.disabled=false;sug.disabled=false;wk.disabled=false;go.textContent='Tạo content'}
-  else{go.textContent='Không khả dụng';msg.textContent='Trang này cần được mở trong claude.ai để kết nối với Claude.'}
-}).catch(()=>{go.textContent='Không khả dụng'});
+
+/* ===== Kết nối AI: dùng key người dùng nhập, tự xoay sang key khác khi hết hạn mức ===== */
+const getKeys=()=>{try{return JSON.parse(localStorage.getItem('apiKeys')||'[]')}catch(e){return[]}};
+const setKeys=k=>{try{localStorage.setItem('apiKeys',JSON.stringify(k))}catch(e){}};
+const getIdx=()=>{try{return +localStorage.getItem('keyIdx')||0}catch(e){return 0}};
+const setIdx=i=>{try{localStorage.setItem('keyIdx',String(i))}catch(e){}};
+const getModel=()=>{try{return localStorage.getItem('model')||'claude-haiku-5-5'}catch(e){return'claude-haiku-5-5'}};
+function llmErr(code,m,rotate){const e=new Error(m||code);e.code=code;e.rotate=!!rotate;return e}
+async function httpCheck(r){
+  if(r.ok)return;
+  const t=await r.text().catch(()=>'');
+  throw llmErr(r.status===429||r.status===529?'rate_limited':'error',t,[401,402,403,429].includes(r.status)||/credit|quota|billing|exhausted/i.test(t));
+}
+async function runClaude(key,prompt,o){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:getModel(),max_tokens:o.json?8192:4096,stream:!o.json,messages:[{role:'user',content:prompt}]})});
+  await httpCheck(r);
+  if(o.json){const d=await r.json();return(d.content||[]).map(c=>c.text||'').join('')}
+  return readSSE(r,o,j=>j.type==='content_block_delta'&&j.delta&&j.delta.text||'');
+}
+async function runGemini(key,prompt,o){
+  const m='gemini-2.5-flash',base='https://generativelanguage.googleapis.com/v1beta/models/'+m;
+  const body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(o.json?{generationConfig:{responseMimeType:'application/json'}}:{})});
+  const r=await fetch(base+(o.json?':generateContent':':streamGenerateContent?alt=sse'),{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body});
+  await httpCheck(r);
+  const pick=j=>((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(x=>x.text||'').join('');
+  if(o.json)return pick(await r.json());
+  return readSSE(r,o,pick);
+}
+async function readSSE(r,o,pick){
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+  for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n');buf=lines.pop();
+    for(const ln of lines){
+      if(!ln.startsWith('data:'))continue;
+      const d=ln.slice(5).trim();if(!d||d==='[DONE]')continue;
+      try{const t=pick(JSON.parse(d));if(t){text+=t;o.onText&&o.onText({text})}}catch(e){}
+    }
+  }
+  return text;
+}
+function parseJSON(t){
+  t=t.replace(/```(?:json)?/gi,'');
+  const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf(']'),t.lastIndexOf('}'));
+  return JSON.parse(t.slice(a,b+1));
+}
+async function callLLM(prompt,o={}){
+  const keys=getKeys();
+  if(!keys.length){
+    if(window.claude&&claude.use){const s=await claude.use('sample');return o.json?s.json(prompt,{cache:false}):s(prompt,{signal:o.signal,cache:false,onText:o.onText})}
+    throw llmErr('not_granted','no key');
+  }
+  let last=null;
+  for(let n=0;n<keys.length;n++){
+    const i=(getIdx()+n)%keys.length,k=keys[i];
+    try{
+      const t=await(k.startsWith('AIza')?runGemini:runClaude)(k,prompt,o);
+      setIdx(i);
+      return o.json?parseJSON(t):{text:t};
+    }catch(e){
+      if(o.signal&&o.signal.aborted)throw e;
+      if(e.rotate){last=e;continue}
+      throw e;
+    }
+  }
+  throw llmErr('rate_limited',last&&last.message);
+}
+sample=(p,o)=>callLLM(p,o);
+sample.json=(p,o)=>callLLM(p,{...o,json:true});
+Promise.resolve().then(()=>{go.disabled=sug.disabled=wk.disabled=false;go.textContent='Tạo content'});
 
 function prompt(d){
   const f=fmt.value==='short'
@@ -205,8 +286,8 @@ go.onclick=async()=>{
   }catch(e){
     if(e&&e.text){raw=e.text;render(raw)}
     if(ctl.signal.aborted)msg.textContent='Đã dừng.';
-    else if(e&&e.code==='not_granted')msg.textContent='Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.';
-    else if(e&&e.code==='rate_limited')msg.textContent='Đang quá tải, hãy thử lại sau ít phút.';
+    else if(e&&e.code==='not_granted')msg.textContent='Chưa có key AI. Bấm ⚙️ Cài đặt để nhập key.';
+    else if(e&&e.code==='rate_limited')msg.textContent='Tất cả key đang hết hạn mức hoặc quá tải. Thêm key khác ở ⚙️ Cài đặt hoặc thử lại sau.';
     else msg.textContent='Có lỗi xảy ra, hãy thử lại.';
   }finally{busy(false)}
 };
@@ -239,11 +320,12 @@ const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it
 const wkLbl=()=>state?'Tạo lịch mới (thay lịch đã lưu)':'Lên lịch tuần và danh sách đi chợ';
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 /* Lưu lịch lên server (Cloudflare Worker -> ghi vào lich-tuan.txt trong repo GitHub), giống banhkemsinhnhat */
-const SAVE_URL='https://thucdon.datn923456.workers.dev';  // <<< DÁN ĐỊA CHỈ WORKER VÀO ĐÂY, ví dụ https://lich-tuan.ten-ban.workers.dev
+let SAVE_URL='';  // nhập ở ⚙️ Cài đặt
 let sending=false;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+SAVE_URL=lsGet('saveUrl')||'';
 function post(v){return fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:v,keepalive:true}).then(r=>{if(!r.ok)throw 0})}
 function flushPending(){
   const v=lsGet('pendingPlan');
@@ -340,7 +422,7 @@ Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đú
     state={start:iso(new Date()),days,shopping:(Array.isArray(r.shopping)?r.shopping:[]).map(g=>({group:String(g.group||''),items:(Array.isArray(g.items)?g.items:[]).map(itm)})),tip:String(r.tip||'')};
     save();renderWeek();wmsg.textContent='Đã lưu lịch. Bấm vào từng ngày để xem chi tiết, viết kịch bản hoặc đổi món.';
   }catch(e){
-    wmsg.textContent=e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.':e&&e.code==='rate_limited'?'Đang quá tải, hãy thử lại sau ít phút.':'Không lên được lịch, hãy thử lại.';
+    wmsg.textContent=e&&e.code==='not_granted'?'Chưa có key AI. Bấm ⚙️ Cài đặt để nhập key.':e&&e.code==='rate_limited'?'Tất cả key đang hết hạn mức hoặc quá tải. Thêm key khác ở ⚙️ Cài đặt hoặc thử lại sau.':'Không lên được lịch, hãy thử lại.';
   }finally{wk.disabled=false;wk.textContent=wkLbl()}
 };
 const gen=$('#gen'),haveBox=$('#havebox'),slots={plan:$('#slot-plan'),ideas:$('#slot-ideas')};
@@ -352,6 +434,38 @@ function showTab(t){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.go));
 slots.plan.prepend(haveBox);
+/* ===== Bảng cài đặt ===== */
+const cfg=$('#cfg'),cmsg=$('#cmsg');
+const mask=k=>k.slice(0,8)+'…'+k.slice(-4);
+function renderKeys(){
+  const box=$('#keylist'),keys=getKeys(),cur=getIdx()%Math.max(keys.length,1);
+  box.replaceChildren();
+  keys.forEach((k,i)=>{
+    const r=el('div','ck');
+    r.append(el('span',null,(i===cur?'▶ ':'')+(k.startsWith('AIza')?'Gemini ':'Claude ')+mask(k)));
+    const u=el('button','chip','Dùng key này'),d=el('button','chip','Xóa');u.type=d.type='button';
+    u.onclick=()=>{setIdx(i);renderKeys()};
+    d.onclick=()=>{const a=getKeys();a.splice(i,1);setKeys(a);setIdx(0);renderKeys()};
+    r.append(u,d);box.append(r);
+  });
+  if(!keys.length)box.append(el('p','sub','Chưa có key nào.'));
+}
+$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#model').value=getModel();$('#surl').value=SAVE_URL}};
+$('#addkey').onclick=()=>{
+  const k=$('#newkey').value.trim();
+  if(!/^(sk-ant-|AIza)/.test(k)){cmsg.textContent='Key không đúng dạng. Key Claude bắt đầu bằng sk-ant-, key Gemini bắt đầu bằng AIza.';return}
+  const a=getKeys();if(!a.includes(k))a.push(k);setKeys(a);$('#newkey').value='';cmsg.textContent='Đã thêm key.';renderKeys();
+};
+$('#model').onchange=e=>{try{localStorage.setItem('model',e.target.value)}catch(_){}};
+$('#saveurl').onclick=()=>{
+  SAVE_URL=$('#surl').value.trim().replace(/\/+$/,'');lsSet('saveUrl',SAVE_URL);
+  cmsg.textContent=SAVE_URL?'Đã lưu địa chỉ Worker.':'Đã tắt đồng bộ lên server.';
+  if(SAVE_URL&&state)save();
+  else if(SAVE_URL)initStore();
+};
+if(!getKeys().length&&!(window.claude&&claude.use))cfg.hidden=false,renderKeys();
+
+
 initStore();
 
 const lbl=()=>have.value.trim()?'Gợi ý món từ nguyên liệu này':'Gợi ý món cho hôm nay';
@@ -377,7 +491,7 @@ Chỉ trả về một mảng JSON gồm 6 đối tượng {"dish":"...","angle"
     if(ideas.children.length)smsg.textContent='Bấm vào một món để viết kịch bản luôn.';
     else smsg.textContent='Chưa có gợi ý, hãy thử lại.';
   }catch(e){
-    smsg.textContent=e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude. Hãy bấm lại và chọn cho phép.':e&&e.code==='rate_limited'?'Đang quá tải, hãy thử lại sau ít phút.':'Không lấy được gợi ý, hãy thử lại.';
+    smsg.textContent=e&&e.code==='not_granted'?'Chưa có key AI. Bấm ⚙️ Cài đặt để nhập key.':e&&e.code==='rate_limited'?'Tất cả key đang hết hạn mức hoặc quá tải. Thêm key khác ở ⚙️ Cài đặt hoặc thử lại sau.':'Không lấy được gợi ý, hãy thử lại.';
   }finally{sug.disabled=false;sug.textContent=lbl()}
 };
 copy.onclick=async()=>{
