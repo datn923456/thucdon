@@ -338,7 +338,8 @@ let sending=false;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
-SAVE_URL=lsGet('saveUrl')||'';
+const DEFAULT_SAVE_URL='https://thucdon.datn923456.workers.dev';
+let SAVE_URL=lsGet('saveUrl')||DEFAULT_SAVE_URL;
 function post(v){return fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:v,keepalive:true}).then(r=>{if(!r.ok)throw 0})}
 function flushPending(){
   const v=lsGet('pendingPlan');
@@ -472,8 +473,10 @@ $('#addkey').onclick=()=>{
 $('#gmodel').onchange=e=>{try{localStorage.setItem('geminiModel',e.target.value)}catch(_){}};
 $('#model').onchange=e=>{try{localStorage.setItem('model',e.target.value)}catch(_){}};
 $('#saveurl').onclick=()=>{
-  SAVE_URL=$('#surl').value.trim().replace(/\/+$/,'');lsSet('saveUrl',SAVE_URL);
-  cmsg.textContent=SAVE_URL?'Đã lưu địa chỉ Worker.':'Đã tắt đồng bộ lên server.';
+  const u=$('#surl').value.trim().replace(/\/+$/,'');
+  lsSet('saveUrl',u);
+  SAVE_URL=u||DEFAULT_SAVE_URL;
+  cmsg.textContent='Đã lưu địa chỉ Worker.';
   if(SAVE_URL&&state)save();
   else if(SAVE_URL)initStore();
 };
