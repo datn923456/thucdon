@@ -89,6 +89,9 @@ button:disabled{opacity:.55;cursor:default}
     </div>
     <label for="surl">Địa chỉ Worker lưu lịch (không bắt buộc)</label>
     <div class="row"><input id="surl" placeholder="https://lich-tuan.ten-ban.workers.dev" autocomplete="off"><button class="btn" id="saveurl" type="button">Lưu địa chỉ</button></div>
+    <label for="spass">Mật khẩu đồng bộ (lưu key AI và cài đặt lên Worker)</label>
+    <div class="row"><input id="spass" type="password" placeholder="Giống biến APP_PASSWORD của Worker" autocomplete="off"><button class="btn" id="savepass" type="button">Lưu và đồng bộ</button></div>
+    <p class="sub">Có mật khẩu thì key AI và mô hình được lưu vào file settings.json trong repo GitHub, mở ở máy khác chỉ cần nhập cùng mật khẩu. Repo phải để chế độ Private.</p>
     <p id="cmsg" class="sub"></p>
   </section>
   <nav class="tabs" id="tabs">
@@ -360,6 +363,37 @@ async function initStore(){
   try{if(raw&&!state){state=JSON.parse(raw);state.shopping=state.shopping||[];renderWeek();wmsg.textContent='Đã mở lại lịch tuần đã lưu.'}}catch(e){}
   flushPending();
 }
+/* ===== Đồng bộ key và cài đặt qua Worker (file settings.json, có mật khẩu) ===== */
+const getPass=()=>lsGet('syncPass')||'';
+const settingsUrl=()=>SAVE_URL.replace(/\/+$/,'')+'/settings';
+async function pushSettings(){
+  const p=getPass();if(!p||!SAVE_URL)return false;
+  try{
+    const body=JSON.stringify({apiKeys:getKeys(),model:getModel(),geminiModel:getGeminiModel()});
+    const r=await fetch(settingsUrl(),{method:'POST',headers:{'X-Auth':p,'Content-Type':'text/plain;charset=utf-8'},body});
+    return r.ok;
+  }catch(e){return false}
+}
+async function pullSettings(merge){
+  const p=getPass();if(!p||!SAVE_URL)return 'nopass';
+  try{
+    const r=await fetch(settingsUrl(),{headers:{'X-Auth':p}});
+    if(r.status===401)return 'auth';
+    if(r.status===403)return 'noconfig';
+    if(!r.ok)return 'error';
+    const t=(await r.text()).trim();
+    if(!t)return 'empty';
+    const d=JSON.parse(t);
+    if(Array.isArray(d.apiKeys)){
+      let ks=d.apiKeys.filter(k=>typeof k==='string'&&k);
+      if(merge)getKeys().forEach(k=>{if(!ks.includes(k))ks.push(k)});
+      setKeys(ks);
+    }
+    if(d.model)lsSet('model',d.model);
+    if(d.geminiModel)lsSet('geminiModel',d.geminiModel);
+    return 'ok';
+  }catch(e){return 'error'}
+}
 function ingRow(it,box){
   const l=el('label','ck');
   if(box){const c=document.createElement('input');c.type='checkbox';l.append(c)}
@@ -458,19 +492,19 @@ function renderKeys(){
     r.append(el('span',null,(i===cur?'▶ ':'')+(isClaudeKey(k)?'Claude ':'Gemini ')+mask(k)));
     const u=el('button','chip','Dùng key này'),d=el('button','chip','Xóa');u.type=d.type='button';
     u.onclick=()=>{setIdx(i);renderKeys()};
-    d.onclick=()=>{const a=getKeys();a.splice(i,1);setKeys(a);setIdx(0);renderKeys()};
+    d.onclick=()=>{const a=getKeys();a.splice(i,1);setKeys(a);setIdx(0);renderKeys();pushSettings()};
     r.append(u,d);box.append(r);
   });
   if(!keys.length)box.append(el('p','sub','Chưa có key nào.'));
 }
-$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL}};
+$('#gear').onclick=()=>{cfg.hidden=!cfg.hidden;if(!cfg.hidden){renderKeys();$('#gmodel').value=getGeminiModel();$('#model').value=getModel();$('#surl').value=SAVE_URL;$('#spass').value=getPass()}};
 $('#addkey').onclick=()=>{
   const k=$('#newkey').value.trim();
   if(k.length<16||/\s/.test(k)){cmsg.textContent='Key không hợp lệ, hãy kiểm tra lại.';return}
-  const a=getKeys();if(!a.includes(k))a.push(k);setKeys(a);$('#newkey').value='';cmsg.textContent='Đã thêm key.';renderKeys();
+  const a=getKeys();if(!a.includes(k))a.push(k);setKeys(a);$('#newkey').value='';cmsg.textContent=getPass()?'Đã thêm key và đồng bộ lên Worker.':'Đã thêm key (chỉ lưu trong trình duyệt này).';renderKeys();pushSettings();
 };
-$('#gmodel').onchange=e=>{try{localStorage.setItem('geminiModel',e.target.value)}catch(_){}};
-$('#model').onchange=e=>{try{localStorage.setItem('model',e.target.value)}catch(_){}};
+$('#gmodel').onchange=e=>{try{localStorage.setItem('geminiModel',e.target.value)}catch(_){}pushSettings()};
+$('#model').onchange=e=>{try{localStorage.setItem('model',e.target.value)}catch(_){}pushSettings()};
 $('#saveurl').onclick=()=>{
   const u=$('#surl').value.trim().replace(/\/+$/,'');
   lsSet('saveUrl',u);
@@ -479,7 +513,22 @@ $('#saveurl').onclick=()=>{
   if(SAVE_URL&&state)save();
   else if(SAVE_URL)initStore();
 };
-if(!getKeys().length&&!(window.claude&&claude.use))cfg.hidden=false,renderKeys();
+$('#savepass').onclick=async()=>{
+  const v=$('#spass').value.trim();
+  lsSet('syncPass',v);
+  if(!v){cmsg.textContent='Đã tắt đồng bộ. Key chỉ còn lưu trong trình duyệt này.';return}
+  cmsg.textContent='Đang kết nối Worker…';
+  const st=await pullSettings(true);
+  if(st==='auth'){cmsg.textContent='Sai mật khẩu.';return}
+  if(st==='noconfig'){cmsg.textContent='Worker chưa có biến APP_PASSWORD. Hãy thêm biến này trong Cloudflare rồi thử lại.';return}
+  if(st==='error'){cmsg.textContent='Không kết nối được Worker, kiểm tra lại địa chỉ Worker.';return}
+  const ok=await pushSettings();
+  $('#gmodel').value=getGeminiModel();$('#model').value=getModel();renderKeys();
+  cmsg.textContent=ok?'Đã đồng bộ key và cài đặt với Worker.':'Không ghi được lên Worker, kiểm tra lại token GitHub.';
+};
+const autoOpen=!getKeys().length&&!(window.claude&&claude.use);
+if(autoOpen)cfg.hidden=false,renderKeys();
+pullSettings(false).then(st=>{if(st==='ok'){renderKeys();if(autoOpen&&getKeys().length)cfg.hidden=true}});
 
 
 initStore();
