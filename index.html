@@ -333,7 +333,6 @@ const dayDate=i=>{const [y,m,d]=state.start.split('-').map(Number);return new Da
 const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it.emoji||'🛒')}:{name:String(it),emoji:'🛒'};
 const wkLbl=()=>state?'Tạo lịch mới (thay lịch đã lưu)':'Lên lịch tuần và danh sách đi chợ';
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-let SAVE_URL='https://thucdon.datn923456.workers.dev';
 let sending=false;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
