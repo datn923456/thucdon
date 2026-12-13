@@ -56,6 +56,10 @@ button:disabled{opacity:.55;cursor:default}
 #out ul,#out ol{margin:6px 0;padding-left:22px}
 #msg,#smsg,#wmsg{color:var(--mute);font-size:.9rem;margin:10px 0 0}
 #msg:empty,#smsg:empty,#wmsg:empty{display:none}
+.dk{width:20px;height:20px;padding:0;margin:0 8px 0 0;vertical-align:-4px;accent-color:var(--brand)}
+.swp{border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}
+.swp input{margin-top:6px}
+.pickbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -333,7 +337,7 @@ function heading(t){const h=document.createElement('h3');h.textContent=t;week.ap
 let state=null;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayDate=i=>{const [y,m,d]=state.start.split('-').map(Number);return new Date(y,m-1,d+i)};
-const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it.emoji||'🛒')}:{name:String(it),emoji:'🛒'};
+const itm=it=>it&&typeof it==='object'?{name:String(it.name||''),emoji:String(it.emoji||'🛒'),have:!!it.have}:{name:String(it),emoji:'🛒'};
 const wkLbl=()=>state?'Tạo lịch mới (thay lịch đã lưu)':'Lên lịch tuần và danh sách đi chợ';
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 let sending=false;
@@ -399,55 +403,165 @@ function ingRow(it,box){
   if(box){const c=document.createElement('input');c.type='checkbox';l.append(c)}
   l.append(el('span','em',it.emoji),el('span',null,it.name));return l;
 }
+/* ===== Gộp nguyên liệu theo các ngày được tick ===== */
+const UNITS='thìa cà phê|thìa canh|nhánh|miếng|thanh|quả|củ|gói|lát|dải|que|chai|lon|hộp|tép|cái|con|bó|kg|ml|lít|g|l';
+const CUT=/\s(băm|tách|cắt|bẻ|đánh|thái|cỡ|luộc|nhúng|trộn|rắc|lăn|để|ướp|quết|chiên ngập|dùng|kèm|xắt|bào|rã)(\s|$).*$/;
+const FR={0.25:'1/4',0.5:'1/2',0.75:'3/4'};
+const GRP=[['🍞 Đồ khô, gia vị và đồ đóng gói',/^(bột|bánh|mì|dầu|sốt|tương|tiêu|đường|muối|nước|giấm|gạo|xiên|que|lá mùi|mùi tây|panko)(\s|$)/],['🥚 Trứng và bơ sữa',/(^|\s)(trứng|phô mai|bơ|sữa|kem|cheddar|mozzarella)(\s|$)/],['🥩 Thịt và hải sản',/(^|\s)(tôm|thịt|bò|gà|heo|cá|mực|cua|hàu|sò|bacon|xúc xích)(\s|$)/],['🥬 Rau củ quả',/(^|\s)(hành|khoai|cà|rau|tỏi|ớt|chanh|dưa|nấm|bắp|kimchi|cải|gừng|ngò)(\s|$)/]];
+const GORDER=['🥩 Thịt và hải sản','🥚 Trứng và bơ sữa','🥬 Rau củ quả','🍞 Đồ khô, gia vị và đồ đóng gói','🛒 Khác'];
+const BASIC=/^(dầu|tiêu|đường|muối|bột tỏi|lá mùi|mùi tây|xiên|que|sốt|tương)(\s|$)/;
+const grpOf=k=>{const g=GRP.find(x=>x[1].test(k));return g?g[0]:'🛒 Khác'};
+const num=t=>t.trim().split(/\s+/).reduce((a,x)=>{if(x.includes('/')){const [n,d]=x.split('/');return a+n/d}return a+parseFloat(x.replace(',','.'))},0);
+function parseIng(it){
+  let s=String(it.name).normalize('NFC').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),q=null,u='';
+  const m=s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)\s*/);
+  if(m){q=num(m[1]);s=s.slice(m[0].length);const um=s.match(new RegExp('^('+UNITS+')(?=\\s|$)'));if(um){u=um[1];s=s.slice(um[0].length).trim()}}
+  s=s.toLowerCase().replace(CUT,'').trim();
+  return{q,u,k:s||String(it.name).toLowerCase()};
+}
+/* gộp tên có cùng gốc: "tôm tươi băm nhỏ" và "tôm tươi" thành "tôm tươi" */
+function canon(){
+  const ks=[...new Set(state.days.flatMap(d=>d.ingredients.map(i=>parseIng(i).k)))].sort((a,b)=>a.length-b.length),map={};
+  ks.forEach(k=>{const b=ks.find(x=>x!==k&&map[x]===x&&k.startsWith(x+' '));map[k]=b||k});
+  return map;
+}
+function totals(idx,incl){
+  const cm=canon(),acc={};
+  idx.forEach(i=>state.days[i].ingredients.forEach(it=>{
+    if(it.have&&!incl)return;
+    const p=parseIng(it),k=cm[p.k]||p.k,a=acc[k]||(acc[k]={k,em:it.emoji,u:{}});
+    if(p.q==null)return;
+    let q=p.q,u=p.u;
+    if(u==='kg'){q*=1000;u='g'}else if(u==='lít'||u==='l'){q*=1000;u='ml'}
+    a.u[u]=(a.u[u]||0)+q;
+  }));
+  return Object.values(acc);
+}
+function fmtQ(q,u){
+  if(u==='g'&&q>=1000){q/=1000;u='kg'}else if(u==='ml'&&q>=1000){q/=1000;u='lít'}
+  const w=Math.floor(q+1e-9),f=Math.round((q-w)*4)/4;
+  const t=(u==='kg'||u==='lít'||!FR[f]||Math.abs(q*4-Math.round(q*4))>.02)?String(+q.toFixed(2)).replace('.',','):(w?w+' ':'')+FR[f];
+  return t+(u?' '+u:'');
+}
+const picked=()=>Array.isArray(state.pick)?state.pick.filter(i=>i<state.days.length):state.days.map((_,i)=>i);
+function setPick(a){state.pick=[...new Set(a)].sort((x,y)=>x-y);save()}
+let shopBox=null;
+function renderShop(){
+  if(!shopBox)return;
+  shopBox.replaceChildren();shop='';
+  const idx=picked(),bt=state.bought||{};
+  const names=idx.map(i=>dayDate(i).toLocaleDateString('vi-VN',{weekday:'short',day:'numeric',month:'numeric'})).join(', ');
+  shopBox.append(el('h3',null,idx.length===state.days.length?'Danh sách đi chợ cả tuần':'Đi chợ cho: '+(names||'chưa chọn ngày')));
+  if(!idx.length){shopBox.append(el('p','sub','Tick ô vuông ở đầu mỗi ngày để xem tổng đi chợ của các ngày đó.'));return}
+  const list=totals(idx);
+  GORDER.forEach(g=>{
+    const items=list.filter(a=>grpOf(a.k)===g).sort((a,b)=>a.k.localeCompare(b.k,'vi'));
+    if(!items.length)return;
+    shopBox.append(el('h3',null,g));shop+=g+'\n';
+    items.forEach(a=>{
+      const amt=Object.entries(a.u).map(([u,q])=>fmtQ(q,u)).join(' + '),text=(amt?amt+' ':'')+a.k;
+      const l=el('label','ck'),c=document.createElement('input');
+      c.type='checkbox';c.checked=!!bt[a.k];
+      c.onchange=()=>{state.bought=state.bought||{};if(c.checked)state.bought[a.k]=1;else delete state.bought[a.k];save()};
+      l.append(c,el('span','em',a.em),el('span',null,text));shopBox.append(l);
+      shop+='- '+a.em+' '+text+'\n';
+    });
+    shop+='\n';
+  });
+  if(state.tip)shopBox.append(el('p',null,'Mẹo: '+state.tip));
+  const cb=el('button','chip','Sao chép danh sách đi chợ');cb.type='button';
+  cb.onclick=async()=>{await clip(shop);cb.textContent='Đã sao chép ✓';setTimeout(()=>cb.textContent='Sao chép danh sách đi chợ',1600)};
+  shopBox.append(cb);
+}
 function renderWeek(){
   week.replaceChildren();shop='';wk.textContent=wkLbl();gen.open=!state;
   if(!state)return;
   heading('Lịch quay trong tuần');
-  const today=iso(new Date());
+  week.append(el('p','sub','Tick ô vuông ở từng ngày để chỉ tính đi chợ cho những ngày đó.'));
+  const dayCk=[],all=state.days.map((_,i)=>i),pb=el('div','pickbar');
+  const b1=el('button','chip','Chọn cả tuần'),b2=el('button','chip','Bỏ chọn hết');b1.type=b2.type='button';
+  const ap=a=>{setPick(a);dayCk.forEach((c,i)=>c.checked=a.includes(i));renderShop()};
+  b1.onclick=()=>ap(all);b2.onclick=()=>ap([]);pb.append(b1,b2);week.append(pb);
+  const today=iso(new Date()),sel=picked();
   state.days.forEach((x,i)=>{
     const dt=dayDate(i),d=el('details','day'),b=el('div','in');
     const s=el('summary',null,dt.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'})+': '+x.dish);
+    const c=document.createElement('input');c.type='checkbox';c.className='dk';c.checked=sel.includes(i);c.title='Tính đi chợ cho ngày này';
+    c.onclick=e=>e.stopPropagation();
+    c.onchange=()=>{const a=picked().filter(k=>k!==i);if(c.checked)a.push(i);setPick(a);renderShop()};
+    dayCk.push(c);s.prepend(c);
     if(iso(dt)===today){s.append(el('span','tag','Hôm nay'));d.open=true}
     b.append(el('p',null,x.angle),el('p',null,'Nguyên liệu của ngày này:'));
     x.ingredients.forEach(it=>b.append(ingRow(it,false)));
     const a=el('div','acts'),w=el('button','chip','Viết kịch bản'),r=el('button','chip','Đổi món');
     w.type=r.type='button';
     w.onclick=()=>{if(go.disabled)return;dish.value=x.dish;note.value=x.angle;go.click();res.scrollIntoView({behavior:'smooth'})};
-    r.onclick=()=>swap(i,r);
+    r.onclick=()=>openSwap(i,b);
     a.append(w,r);b.append(a);d.append(s,b);week.append(d);
   });
-  heading('Danh sách đi chợ 1 lần');
-  state.shopping.forEach(g=>{
-    heading(g.group);shop+=g.group+'\n';
-    g.items.forEach(it=>{week.append(ingRow(it,true));shop+='- '+it.emoji+' '+it.name+'\n'});
-    shop+='\n';
-  });
-  if(state.tip)week.append(el('p',null,'Mẹo: '+state.tip));
-  const cb=el('button','chip','Sao chép danh sách đi chợ');cb.type='button';
-  cb.onclick=async()=>{await clip(shop);cb.textContent='Đã sao chép ✓';setTimeout(()=>cb.textContent='Sao chép danh sách đi chợ',1600)};
-  week.append(cb);
+  shopBox=el('div');week.append(shopBox);renderShop();
 }
-async function swap(i,btn){
+/* ===== Đổi món: chọn nguyên liệu muốn có, chặn món giống món cũ ===== */
+const ua=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+const wordsOf=s=>String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const STOP=new Set('mon gion rum chien nuong boc nhoi kieu thit trung long xong khoi vien cuon nhan'.split(' '));
+function openSwap(i,box){
+  const ex=box.querySelector('.swp');if(ex){ex.remove();return}
+  const p=el('div','swp'),chips=el('div','chips'),want=new Set();
+  p.append(el('p',null,'Chọn nguyên liệu muốn có trong món mới (không chọn thì AI tự nghĩ món khác hẳn món cũ):'),chips);
+  totals(state.days.map((_,k)=>k),true).filter(a=>!BASIC.test(a.k))
+    .sort((a,b)=>GORDER.indexOf(grpOf(a.k))-GORDER.indexOf(grpOf(b.k))||a.k.localeCompare(b.k,'vi'))
+    .forEach(a=>{
+      const c=el('button','chip',a.em+' '+a.k);c.type='button';
+      c.onclick=()=>{want.has(a.k)?want.delete(a.k):want.add(a.k);c.classList.toggle('on')};
+      chips.append(c);
+    });
+  const o=document.createElement('input');o.placeholder='Nguyên liệu khác muốn có (cách nhau bằng dấu phẩy)';o.maxLength=200;
+  const row=el('div','acts'),ok=el('button','chip on','Đổi món'),no=el('button','chip','Hủy');ok.type=no.type='button';
+  no.onclick=()=>p.remove();
+  ok.onclick=()=>swap(i,ok,[...want,...o.value.split(',').map(s=>s.trim()).filter(Boolean)]);
+  row.append(ok,no);p.append(o,row);box.append(p);
+}
+async function swap(i,btn,want){
   if(!sample||!state)return;
-  const old=state.days[i],others=state.days.filter((_,k)=>k!==i).map(d=>d.dish).join('; ');
-  const bought=state.shopping.map(g=>g.items.map(t=>t.name).join(', ')).join('; ');
+  const old=state.days[i],idxAll=state.days.map((_,k)=>k);
+  const others=state.days.filter((_,k)=>k!==i).map(d=>d.dish).join('; ');
+  const have=totals(idxAll,true).map(a=>a.k).join(', ');
+  const wu=ua(want.join(' '));
+  const ban=wordsOf(old.dish).filter(w=>{const u=ua(w);return u.length>=4&&!STOP.has(u)&&!wu.includes(u)}),banU=ban.map(ua);
+  const cats=Object.keys(MENU),rc=cats[Math.floor(Math.random()*cats.length)];
+  const eg=MENU[rc].slice().sort(()=>Math.random()-.5).slice(0,6).join('; ');
+  const rej=[];
   btn.disabled=true;btn.textContent='Đang đổi…';wmsg.textContent='';
-  const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món độc lạ, dramatic, âm thanh ASMR), video cho khán giả Mỹ, Nhật, Hàn. Người dùng không thích món "${old.dish}" và muốn đổi sang một món khác ĐỘC LẠ, bất ngờ nhưng nấu được thật và ngon thật tại nhà.
-Các món khác trong tuần (không được trùng): ${others}.
-Người dùng đã đi chợ mua: ${bought}. Ưu tiên món dùng nguyên liệu trong danh sách đã mua; chỉ thêm tối đa 3 nguyên liệu mới dễ mua và ghi vào "extra".
-Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
-{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"định lượng và tên nguyên liệu cho món này","emoji":"🍗"}],"extra":[{"name":"nguyên liệu cần mua thêm","emoji":"🧀"}]}
-Viết bằng tiếng Việt, mỗi nguyên liệu kèm đúng một emoji.`;
   try{
-    const r=await sample.json(q,{cache:false});
-    if(!r||!r.dish)throw new Error('empty');
+    let r=null;
+    for(let n=0;n<3;n++){
+      const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món độc lạ, dramatic, âm thanh ASMR), video cho khán giả Mỹ, Nhật, Hàn. Người dùng không thích món "${old.dish}" nên muốn đổi sang một món KHÁC HẲN: khác tên, khác nguyên liệu chính, khác kiểu chế biến và khác hình dáng món. Món mới vẫn phải ĐỘC LẠ, bất ngờ, nấu được thật và ngon thật tại nhà.
+Tuyệt đối KHÔNG dùng các từ khóa của món cũ trong tên món hoặc làm ý chính: ${ban.join(', ')||'(không có)'}.${rej.length?`\nCác món sau đã bị loại vì giống món cũ, đừng đưa lại: ${rej.join('; ')}.`:''}
+Các món khác trong tuần (không được trùng hoặc na ná): ${others}.
+${want.length?`Món mới BẮT BUỘC phải dùng đủ các nguyên liệu này: ${want.join(', ')}. Các nguyên liệu còn lại nên lấy từ danh sách đã mua (${have}); chỉ thêm tối đa 3 nguyên liệu mới dễ mua.`:`Người dùng đã đi chợ mua: ${have}. Có thể dùng một phần các nguyên liệu này nhưng không bắt buộc; được thêm tối đa 3 nguyên liệu mới dễ mua.`}
+Gợi ý hướng đi (bỏ qua nếu không hợp nguyên liệu bắt buộc): nhóm "${rc}", ví dụ ${eg}.
+Mỗi nguyên liệu ghi theo dạng "<số lượng> <đơn vị> <tên nguyên liệu ngắn gọn>", cách sơ chế đặt trong ngoặc đơn, ví dụ "250 g tôm tươi (băm nhỏ)"; nguyên liệu trùng với danh sách đã mua phải viết đúng tên như trong danh sách; đơn vị chỉ dùng: g, kg, ml, lít, quả, củ, gói, lát, dải, que, chai, thìa cà phê, thìa canh, nhánh, miếng.
+Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
+{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"250 g tôm tươi (băm nhỏ)","emoji":"🦐"}]}
+Viết bằng tiếng Việt, mỗi nguyên liệu kèm đúng một emoji.`;
+      r=await sample.json(q,{cache:false});
+      if(!r||!r.dish)throw new Error('empty');
+      if(!wordsOf(r.dish).some(w=>banU.includes(ua(w))))break;
+      rej.push(String(r.dish));
+      if(n===2)throw new Error('similar');
+      wmsg.textContent='Món vừa ra vẫn giống món cũ, AI đang nghĩ lại…';
+    }
     state.days[i]={dish:String(r.dish),angle:String(r.angle||''),ingredients:(Array.isArray(r.ingredients)?r.ingredients:[]).map(itm)};
-    const ex=(Array.isArray(r.extra)?r.extra:[]).map(itm);
-    if(ex.length){let g=state.shopping.find(x=>x.group==='🛒 Mua thêm');if(!g){g={group:'🛒 Mua thêm',items:[]};state.shopping.push(g)}g.items.push(...ex)}
+    const prev=new Set(totals(idxAll.filter(k=>k!==i),true).map(a=>a.k));
+    const add=totals([i],true).filter(a=>!prev.has(a.k)&&!BASIC.test(a.k)).map(a=>a.k);
     save();renderWeek();
     const ds=week.querySelectorAll('details.day');if(ds[i])ds[i].open=true;
-    wmsg.textContent=ex.length?'Đã đổi món. Cần mua thêm vài thứ, đã thêm vào mục Mua thêm.':'Đã đổi món, không cần mua thêm gì.';
-  }catch(e){wmsg.textContent='Không đổi được món, hãy thử lại.';btn.disabled=false;btn.textContent='Đổi món'}
+    wmsg.textContent=add.length?'Đã đổi món. Cần mua thêm: '+add.join(', ')+' (đã tính vào danh sách đi chợ).':'Đã đổi món, không cần mua thêm gì.';
+  }catch(e){
+    wmsg.textContent=e&&e.message==='similar'?'AI cứ ra món giống món cũ. Thử chọn vài nguyên liệu khác hẳn rồi đổi lại.':'Không đổi được món, hãy thử lại.';
+    btn.disabled=false;btn.textContent='Đổi món';
+  }
 }
 wk.onclick=async()=>{
   wmsg.textContent='';wk.disabled=true;wk.textContent='AI đang lên lịch…';
@@ -458,15 +572,15 @@ Một số món kênh từng nấu để hiểu tinh thần: ${ALL.slice().sort(
 Hãy lên lịch ${n} video cho ${n} ngày liên tiếp bắt đầu từ hôm nay, mỗi ngày một món ĐỘC LẠ, bất ngờ nhưng nấu được thật và ngon thật tại nhà.
 Mục tiêu: người làm đi chợ MỘT LẦN cho cả tuần. Vì vậy chọn các món dùng chung nhiều nguyên liệu (cùng loại thịt, hải sản, rau, phô mai, trứng, sốt...) để danh sách mua gọn; xếp món cần đồ tươi dễ hỏng (hải sản, rau lá) vào những ngày đầu, món dùng đồ khô hoặc đồ đông lạnh vào cuối tuần.
 Mức chi tiêu: ${wbud.value||'không giới hạn'}. Phong cách mong muốn: ${mood.value||'không yêu cầu'}.
-${h?`Đã có sẵn ở nhà (ưu tiên dùng, không cần ghi vào danh sách mua): ${h}.`:''}
-Mỗi ngày phải liệt kê đầy đủ nguyên liệu của riêng món đó, kèm định lượng cụ thể (g, ml, quả, gói...). Danh sách mua là tổng hợp đã gộp số lượng của tất cả các ngày (trừ đồ đã có sẵn), chia theo khu vực chợ; tên nhóm bắt đầu bằng một emoji phù hợp; mỗi nguyên liệu kèm đúng một emoji dễ nhận biết nhất (ví dụ 🍗 cho thịt gà, 🧀 cho phô mai, 🥚 cho trứng). Tất cả viết bằng tiếng Việt.
+${h?`Đã có sẵn ở nhà (ưu tiên dùng; nguyên liệu nào thuộc nhóm này vẫn ghi trong món nhưng thêm "have":true): ${h}.`:''}
+Mỗi ngày phải liệt kê đầy đủ nguyên liệu của riêng món đó, kèm định lượng cụ thể (g, ml, quả, gói...). Mỗi nguyên liệu ghi theo dạng "<số lượng> <đơn vị> <tên nguyên liệu ngắn gọn>", cách sơ chế đặt trong ngoặc đơn, ví dụ "250 g tôm tươi (băm quết dẻo)". Cùng một nguyên liệu phải viết đúng một tên giống hệt nhau ở mọi ngày (ví dụ luôn là "phô mai mozzarella khối", "thịt bò xay"). Đơn vị chỉ dùng: g, kg, ml, lít, quả, củ, gói, lát, dải, que, chai, thìa cà phê, thìa canh, nhánh, miếng. Mỗi nguyên liệu kèm đúng một emoji dễ nhận biết nhất (ví dụ 🍗 cho thịt gà, 🧀 cho phô mai, 🥚 cho trứng). Không cần lập danh sách mua, ứng dụng tự cộng. Tất cả viết bằng tiếng Việt.
 Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
-{"days":[{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"500 g ức gà","emoji":"🍗"}]}],"shopping":[{"group":"🥩 Thịt và hải sản","items":[{"name":"1,5 kg ức gà","emoji":"🍗"}]}],"tip":"một câu mẹo bảo quản nguyên liệu trong tuần"}`;
+{"days":[{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"500 g ức gà","emoji":"🍗"}]}],"tip":"một câu mẹo bảo quản nguyên liệu trong tuần"}`;
   try{
     const r=await sample.json(q,{cache:false});
     const days=(Array.isArray(r&&r.days)?r.days:[]).map(x=>({dish:String(x.dish||''),angle:String(x.angle||''),ingredients:(Array.isArray(x.ingredients)?x.ingredients:[]).map(itm)}));
     if(!days.length)throw new Error('empty');
-    state={start:iso(new Date()),days,shopping:(Array.isArray(r.shopping)?r.shopping:[]).map(g=>({group:String(g.group||''),items:(Array.isArray(g.items)?g.items:[]).map(itm)})),tip:String(r.tip||'')};
+    state={start:iso(new Date()),days,shopping:[],tip:String(r.tip||'')};
     save();renderWeek();wmsg.textContent='Đã lưu lịch. Bấm vào từng ngày để xem chi tiết, viết kịch bản hoặc đổi món.';
   }catch(e){
     wmsg.textContent=e&&e.code==='not_granted'?'Chưa có key AI. Bấm ⚙️ Cài đặt để nhập key.':e&&e.code==='rate_limited'?'Tất cả key đang hết hạn mức hoặc quá tải. Thêm key khác ở ⚙️ Cài đặt hoặc thử lại sau.':'Không lên được lịch, hãy thử lại.';
