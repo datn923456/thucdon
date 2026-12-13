@@ -517,12 +517,17 @@ function openSwap(i,box){
       chips.append(c);
     });
   const o=document.createElement('input');o.placeholder='Nguyên liệu khác muốn có (cách nhau bằng dấu phẩy)';o.maxLength=200;
+  const how=new Set(),hc=el('div','chips');
+  ['Chiên ngập dầu','Chiên không dầu','Xào','Hấp','Nướng lò','Áp chảo','Luộc','Hầm / om','Nấu súp / lẩu','Không cần nấu'].forEach(n=>{
+    const c=el('button','chip',n);c.type='button';
+    c.onclick=()=>{how.has(n)?how.delete(n):how.add(n);c.classList.toggle('on')};hc.append(c);
+  });
   const row=el('div','acts'),ok=el('button','chip on','Đổi món'),no=el('button','chip','Hủy');ok.type=no.type='button';
   no.onclick=()=>p.remove();
-  ok.onclick=()=>swap(i,ok,[...want,...o.value.split(',').map(s=>s.trim()).filter(Boolean)]);
-  row.append(ok,no);p.append(o,row);box.append(p);
+  ok.onclick=()=>swap(i,ok,[...want,...o.value.split(',').map(s=>s.trim()).filter(Boolean)],[...how]);
+  row.append(ok,no);p.append(o,el('p',null,'Cách chế biến muốn dùng (không chọn thì AI tự chọn):'),hc,row);box.append(p);
 }
-async function swap(i,btn,want){
+async function swap(i,btn,want,how=[]){
   if(!sample||!state)return;
   const old=state.days[i],idxAll=state.days.map((_,k)=>k);
   const others=state.days.filter((_,k)=>k!==i).map(d=>d.dish).join('; ');
@@ -540,7 +545,8 @@ async function swap(i,btn,want){
 Tuyệt đối KHÔNG dùng các từ khóa của món cũ trong tên món hoặc làm ý chính: ${ban.join(', ')||'(không có)'}.${rej.length?`\nCác món sau đã bị loại vì giống món cũ, đừng đưa lại: ${rej.join('; ')}.`:''}
 Các món khác trong tuần (không được trùng hoặc na ná): ${others}.
 ${want.length?`Món mới BẮT BUỘC phải dùng đủ các nguyên liệu này: ${want.join(', ')}. Các nguyên liệu còn lại nên lấy từ danh sách đã mua (${have}); chỉ thêm tối đa 3 nguyên liệu mới dễ mua.`:`Người dùng đã đi chợ mua: ${have}. Có thể dùng một phần các nguyên liệu này nhưng không bắt buộc; được thêm tối đa 3 nguyên liệu mới dễ mua.`}
-Gợi ý hướng đi (bỏ qua nếu không hợp nguyên liệu bắt buộc): nhóm "${rc}", ví dụ ${eg}.
+${how.length?`Cách chế biến BẮT BUỘC: ${how.length>1?'dùng một trong các cách (hoặc kết hợp)':'dùng cách'} ${how.join(' / ')}; đây là yêu cầu ưu tiên hơn việc "khác kiểu chế biến" ở trên, và không dùng kiểu chế biến khác làm chính.`:''}
+Gợi ý hướng đi (bỏ qua nếu không hợp nguyên liệu hoặc cách chế biến bắt buộc): nhóm "${rc}", ví dụ ${eg}.
 Mỗi nguyên liệu ghi theo dạng "<số lượng> <đơn vị> <tên nguyên liệu ngắn gọn>", cách sơ chế đặt trong ngoặc đơn, ví dụ "250 g tôm tươi (băm nhỏ)"; nguyên liệu trùng với danh sách đã mua phải viết đúng tên như trong danh sách; đơn vị chỉ dùng: g, kg, ml, lít, quả, củ, gói, lát, dải, que, chai, thìa cà phê, thìa canh, nhánh, miếng.
 Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
 {"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"250 g tôm tươi (băm nhỏ)","emoji":"🦐"}]}
