@@ -178,7 +178,7 @@ button:disabled{opacity:.55;cursor:default}
 <script>
 const $=s=>document.querySelector(s);
 const dish=$('#dish'),fmt=$('#fmt'),lang=$('#lang'),note=$('#note'),go=$('#go'),stop=$('#stop'),copy=$('#copy'),out=$('#out'),msg=$('#msg'),res=$('#res'),sug=$('#sug'),ideas=$('#ideas'),mood=$('#mood'),smsg=$('#smsg'),have=$('#have');
-let sample=null,ctl=null,raw='';
+let sample=null,ctl=null,raw='',scriptFor=null;
 
 [].forEach(n=>{
   const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=n;
@@ -303,12 +303,21 @@ function render(md){
 }
 function busy(b){go.disabled=b;stop.hidden=!b;go.textContent=b?'AI đang viết…':'Tạo content'}
 
+function saveScript(i,dishAt,fm,lg){
+  if(i==null||!state||!state.days[i]||state.days[i].dish!==dishAt||!raw.trim())return false;
+  state.days[i].script={text:raw,fmt:fm,lang:lg};
+  save();renderWeek();
+  const ds=week.querySelectorAll('details.day');if(ds[i])ds[i].open=true;
+  return true;
+}
 go.onclick=async()=>{
   const d=dish.value.trim();if(!d){dish.focus();return}showTab('write');
+  const di=scriptFor,fm=fmt.value,lg=lang.value,dishAt=di!=null&&state&&state.days[di]?state.days[di].dish:null;scriptFor=null;
   ctl=new AbortController();raw='';msg.textContent='';out.replaceChildren();res.hidden=false;busy(true);
   try{
     const r=await sample(prompt(d),{signal:ctl.signal,cache:false,onText:({text})=>{raw=text;render(raw)}});
     if(r&&r.text){raw=r.text;render(raw)}
+    if(saveScript(di,dishAt,fm,lg))msg.textContent='Đã lưu kịch bản vào ngày này trong lịch tuần.';
   }catch(e){
     if(e&&e.text){raw=e.text;render(raw)}
     if(ctl.signal.aborted)msg.textContent='Đã dừng.';
@@ -496,12 +505,18 @@ function renderWeek(){
     c.onchange=()=>{const a=picked().filter(k=>k!==i);if(c.checked)a.push(i);setPick(a);renderShop()};
     dayCk.push(c);s.prepend(c);
     if(iso(dt)===today){s.append(el('span','tag','Hôm nay'));d.open=true}
+    if(x.script)s.append(el('span','tag','Đã có kịch bản'));
     b.append(el('p',null,x.angle),el('p',null,'Nguyên liệu của ngày này:'));
     x.ingredients.forEach(it=>b.append(ingRow(it,false)));
-    const a=el('div','acts'),w=el('button','chip','Viết kịch bản'),r=el('button','chip','Đổi món');
+    const a=el('div','acts'),w=el('button','chip',x.script?'Viết lại kịch bản':'Viết kịch bản'),r=el('button','chip','Đổi món');
     w.type=r.type='button';
-    w.onclick=()=>{if(go.disabled)return;dish.value=x.dish;note.value=x.angle;go.click();res.scrollIntoView({behavior:'smooth'})};
+    w.onclick=()=>{if(go.disabled)return;scriptFor=i;dish.value=x.dish;note.value=x.angle;go.click();res.scrollIntoView({behavior:'smooth'})};
     r.onclick=()=>openSwap(i,b);
+    if(x.script&&x.script.text){
+      const v=el('button','chip on','Xem kịch bản đã lưu');v.type='button';
+      v.onclick=()=>{if(go.disabled)return;dish.value=x.dish;note.value=x.angle;if(x.script.fmt)fmt.value=x.script.fmt;if(x.script.lang)lang.value=x.script.lang;raw=x.script.text;showTab('write');res.hidden=false;render(raw);msg.textContent='Kịch bản đã lưu của món: '+x.dish;res.scrollIntoView({behavior:'smooth'})};
+      a.append(v);
+    }
     a.append(w,r);b.append(a);d.append(s,b);week.append(d);
   });
   shopBox=el('div');week.append(shopBox);renderShop();
