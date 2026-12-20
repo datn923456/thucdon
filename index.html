@@ -110,6 +110,11 @@ button:disabled{opacity:.55;cursor:default}
     <details id="gen" open>
       <summary>Tạo lịch mới</summary>
       <div id="slot-plan"></div>
+      <label>Nguyên liệu muốn dùng trong tuần (không chọn thì AI tự chọn)</label>
+      <div class="chips" id="pw-chips"></div>
+      <input id="pw-more" placeholder="Nguyên liệu khác muốn có (cách nhau bằng dấu phẩy)" maxlength="200">
+      <label>Cách chế biến muốn dùng (không chọn thì AI tự chọn; chọn "Nấu súp / lẩu" để cả tuần toàn món nước)</label>
+      <div class="chips" id="pw-how"></div>
       <div class="row">
         <div><label for="wdays">Số video</label>
           <select id="wdays"><option value="3">3 video</option><option value="5">5 video</option><option value="7" selected>7 video</option></select></div>
@@ -505,6 +510,21 @@ function renderWeek(){
 const ua=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
 const wordsOf=s=>String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const STOP=new Set('mon gion rum chien nuong boc nhoi kieu thit trung long xong khoi vien cuon nhan'.split(' '));
+const HOWS=['Chiên ngập dầu','Chiên không dầu','Xào','Hấp','Nướng lò','Áp chảo','Luộc','Hầm / om','Nấu súp / lẩu','Không cần nấu'];
+const PLAN_ING=[['🥩','thịt bò xay'],['🥓','thịt xông khói'],['🐖','thịt heo'],['🍗','ức gà'],['🌭','xúc xích'],['🦐','tôm'],['🐟','cá hồi'],['🦑','mực'],['🧀','phô mai mozzarella khối'],['🧀','phô mai cheddar lát'],['🥚','trứng gà'],['🧈','bơ lạt'],['🥛','kem tươi'],['🥔','khoai tây'],['🍜','mì ramen'],['🍜','mì cay'],['🍝','mì Ý'],['🍚','cơm'],['🍄','nấm'],['🥬','cải thảo'],['🧅','hành lá'],['🌶️','kim chi'],['🌽','bắp'],['🍅','cà chua']];
+const pwWant=new Set(),pwHow=new Set();
+function buildPlanOpts(){
+  const a=$('#pw-chips'),b=$('#pw-how');
+  PLAN_ING.forEach(([em,n])=>{
+    const c=el('button','chip',em+' '+n);c.type='button';
+    c.onclick=()=>{pwWant.has(n)?pwWant.delete(n):pwWant.add(n);c.classList.toggle('on')};a.append(c);
+  });
+  HOWS.forEach(n=>{
+    const c=el('button','chip',n);c.type='button';
+    c.onclick=()=>{pwHow.has(n)?pwHow.delete(n):pwHow.add(n);c.classList.toggle('on')};b.append(c);
+  });
+}
+buildPlanOpts();
 function openSwap(i,box){
   const ex=box.querySelector('.swp');if(ex){ex.remove();return}
   const p=el('div','swp'),chips=el('div','chips'),want=new Set();
@@ -518,7 +538,7 @@ function openSwap(i,box){
     });
   const o=document.createElement('input');o.placeholder='Nguyên liệu khác muốn có (cách nhau bằng dấu phẩy)';o.maxLength=200;
   const how=new Set(),hc=el('div','chips');
-  ['Chiên ngập dầu','Chiên không dầu','Xào','Hấp','Nướng lò','Áp chảo','Luộc','Hầm / om','Nấu súp / lẩu','Không cần nấu'].forEach(n=>{
+  HOWS.forEach(n=>{
     const c=el('button','chip',n);c.type='button';
     c.onclick=()=>{how.has(n)?how.delete(n):how.add(n);c.classList.toggle('on')};hc.append(c);
   });
@@ -573,12 +593,15 @@ wk.onclick=async()=>{
   wmsg.textContent='';wk.disabled=true;wk.textContent='AI đang lên lịch…';
   const today=new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
   const n=wdays.value,h=have.value.trim();
+  const pwList=[...pwWant,...$('#pw-more').value.split(',').map(x=>x.trim()).filter(Boolean)],pwMethods=[...pwHow];
   const q=`Bạn là biên tập viên kênh nấu ăn ASMR kiểu Bayashi TV (món “dramatic”, khẩu phần lớn, ý tưởng độc lạ, âm thanh ASMR). Hôm nay là ${today}. Video dành cho người xem nước ngoài, ưu tiên Mỹ, rồi Nhật, rồi Hàn (không nhắm Việt Nam hay Ấn Độ).
 Một số món kênh từng nấu để hiểu tinh thần: ${ALL.slice().sort(()=>Math.random()-.5).slice(0,25).join('; ')}.
 Hãy lên lịch ${n} video cho ${n} ngày liên tiếp bắt đầu từ hôm nay, mỗi ngày một món ĐỘC LẠ, bất ngờ nhưng nấu được thật và ngon thật tại nhà.
 Mục tiêu: người làm đi chợ MỘT LẦN cho cả tuần. Vì vậy chọn các món dùng chung nhiều nguyên liệu (cùng loại thịt, hải sản, rau, phô mai, trứng, sốt...) để danh sách mua gọn; xếp món cần đồ tươi dễ hỏng (hải sản, rau lá) vào những ngày đầu, món dùng đồ khô hoặc đồ đông lạnh vào cuối tuần.
 Mức chi tiêu: ${wbud.value||'không giới hạn'}. Phong cách mong muốn: ${mood.value||'không yêu cầu'}.
-${h?`Đã có sẵn ở nhà (ưu tiên dùng; nguyên liệu nào thuộc nhóm này vẫn ghi trong món nhưng thêm "have":true): ${h}.`:''}
+${pwList.length?`Nguyên liệu BẮT BUỘC phải xuất hiện trong lịch tuần (mỗi nguyên liệu dùng cho ít nhất một món, ưu tiên dùng chung nhiều ngày để đi chợ gọn): ${pwList.join(', ')}.
+`:''}${pwMethods.length?`Cách chế biến BẮT BUỘC: món chính của MỖI ngày phải nấu theo ${pwMethods.length>1?'một trong các cách sau, chia đều các cách cho các ngày':'cách sau'}: ${pwMethods.join(' / ')}. Không dùng cách chế biến khác làm chính.${pwMethods.some(x=>/súp|lẩu|Hầm|Luộc/.test(x))?' Với món nước thì các món phải khác hẳn nhau về nguyên liệu chính và hương vị nước dùng (ví dụ ramen, súp kem phô mai, lẩu cay, canh kiểu Hàn, hầm kiểu Nhật), không lặp lại cùng một kiểu.':''}
+`:''}${h?`Đã có sẵn ở nhà (ưu tiên dùng; nguyên liệu nào thuộc nhóm này vẫn ghi trong món nhưng thêm "have":true): ${h}.`:''}
 Mỗi ngày phải liệt kê đầy đủ nguyên liệu của riêng món đó, kèm định lượng cụ thể (g, ml, quả, gói...). Mỗi nguyên liệu ghi theo dạng "<số lượng> <đơn vị> <tên nguyên liệu ngắn gọn>", cách sơ chế đặt trong ngoặc đơn, ví dụ "250 g tôm tươi (băm quết dẻo)". Cùng một nguyên liệu phải viết đúng một tên giống hệt nhau ở mọi ngày (ví dụ luôn là "phô mai mozzarella khối", "thịt bò xay"). Đơn vị chỉ dùng: g, kg, ml, lít, quả, củ, gói, lát, dải, que, chai, thìa cà phê, thìa canh, nhánh, miếng. Mỗi nguyên liệu kèm đúng một emoji dễ nhận biết nhất (ví dụ 🍗 cho thịt gà, 🧀 cho phô mai, 🥚 cho trứng). Không cần lập danh sách mua, ứng dụng tự cộng. Tất cả viết bằng tiếng Việt.
 Chỉ trả về một đối tượng JSON, không thêm chữ nào khác, đúng dạng:
 {"days":[{"dish":"tên món ngắn","angle":"một câu nêu điểm độc lạ","ingredients":[{"name":"500 g ức gà","emoji":"🍗"}]}],"tip":"một câu mẹo bảo quản nguyên liệu trong tuần"}`;
