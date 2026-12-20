@@ -58,6 +58,9 @@ button:disabled{opacity:.55;cursor:default}
 #msg:empty,#smsg:empty,#wmsg:empty{display:none}
 .dk{width:20px;height:20px;padding:0;margin:0 8px 0 0;vertical-align:-4px;accent-color:var(--brand)}
 .swp{border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}
+.hint{color:var(--mute);font-size:.88rem;margin:4px 0}
+.warn{color:var(--brand);font-size:.9rem;font-weight:600;margin:4px 0}
+.acts select{width:auto;font-size:.85rem;padding:6px 8px;border-radius:10px}
 .swp input{margin-top:6px}
 .pickbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 [hidden]{display:none!important}
@@ -487,15 +490,66 @@ function renderShop(){
   cb.onclick=async()=>{await clip(shop);cb.textContent='Đã sao chép ✓';setTimeout(()=>cb.textContent='Sao chép danh sách đi chợ',1600)};
   shopBox.append(cb);
 }
+/* ===== Hạn dùng ước tính (ngày, bảo quản tủ lạnh, trời nóng) để dời món lên trước/ra sau ===== */
+const SHELF_SKIP=/^(sốt|tương|nước|bột|giấm|dầu|đường|muối|gia vị|tiêu|panko|gạo|mì|miến|nui|sữa đặc)(\s|$)|đóng hộp|đông lạnh|hun khói|sấy|(^|\s)khô(\s|$)/;
+const SHELF=[
+  [/(^|\s)trứng(\s|$)/,21],
+  [/phô mai (tươi|kem)|ricotta|burrata|cream cheese/,5],
+  [/phô mai/,14],
+  [/(^|\s)(sữa|kem tươi)(\s|$)/,6],
+  [/xông khói|xúc xích|bacon|giăm bông|spam|lạp xưởng|chả/,7],
+  [/(^|\s)(thịt|bò|gà|heo|vịt|sườn|ba chỉ|ức|đùi|gan|lòng)(\s|$)/,3],
+  [/(^|\s)(tôm|cua|ghẹ|mực|bạch tuộc|hàu|sò|nghêu|ngao|ốc|cá)(\s|$)/,2],
+  [/cải thảo|bắp cải|su hào/,10],
+  [/hành tây|hành tím|tỏi|gừng|sả/,14],
+  [/(^|\s)(rau|xà lách|cải|hành lá|hành|ngò|húng|giá|tía tô|lá)(\s|$)/,3],
+  [/(^|\s)nấm(\s|$)/,4],
+  [/cà chua/,5],
+  [/khoai tây/,7],
+  [/dưa leo|ớt chuông|cà tím|bí ngòi|(^|\s)ớt(\s|$)/,6],
+  [/(^|\s)bắp(\s|$)/,4],
+  [/đậu phụ|tàu hũ/,4],
+  [/bánh mì|bánh bao/,3]
+];
+function shelfList(day){
+  const seen=new Map();
+  day.ingredients.forEach(it=>{
+    const k=parseIng(it).k;
+    if(SHELF_SKIP.test(k)||BASIC.test(k))return;
+    const r=SHELF.find(x=>x[0].test(k));
+    if(r&&(!seen.has(k)||seen.get(k)>r[1]))seen.set(k,r[1]);
+  });
+  return [...seen].map(([k,d])=>({k,d})).filter(h=>h.d<=7).sort((a,b)=>a.d-b.d||a.k.localeCompare(b.k,'vi'));
+}
+const minShelf=d=>{const l=shelfList(d);return l.length?l[0].d:99};
+const dayLabel=i=>dayDate(i).toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
+function swapDays(i,j){
+  if(i===j||!state.days[i]||!state.days[j])return;
+  [state.days[i],state.days[j]]=[state.days[j],state.days[i]];
+  if(Array.isArray(state.pick))state.pick=state.pick.map(k=>k===i?j:k===j?i:k).sort((a,b)=>a-b);
+  save();renderWeek();
+  const ds=week.querySelectorAll('details.day');
+  if(ds[j]){ds[j].open=true;ds[j].scrollIntoView({block:'nearest',behavior:'smooth'})}
+  wmsg.textContent='Đã đổi chỗ: món "'+state.days[j].dish+'" giờ nằm ở '+dayLabel(j)+', món "'+state.days[i].dish+'" nằm ở '+dayLabel(i)+'.';
+}
+function sortByShelf(){
+  const ord=state.days.map((d,i)=>({i,s:minShelf(d)})).sort((a,b)=>a.s-b.s||a.i-b.i);
+  if(ord.every((o,n)=>o.i===n)){wmsg.textContent='Lịch đã xếp theo hạn dùng rồi: món có đồ nhanh hỏng đang nằm ở những ngày đầu.';return}
+  const pos={};ord.forEach((o,n)=>{pos[o.i]=n});
+  state.days=ord.map(o=>state.days[o.i]);
+  if(Array.isArray(state.pick))state.pick=state.pick.map(k=>pos[k]).filter(k=>k!=null).sort((a,b)=>a-b);
+  save();renderWeek();
+  wmsg.textContent='Đã xếp lại: món có đồ nhanh hỏng lên trước, món dùng đồ để lâu được dời ra sau. Muốn chỉnh tay thì dùng nút ↑ ↓ ở từng ngày.';
+}
 function renderWeek(){
   week.replaceChildren();shop='';wk.textContent=wkLbl();gen.open=!state;
   if(!state)return;
   heading('Lịch quay trong tuần');
   week.append(el('p','sub','Tick ô vuông ở từng ngày để chỉ tính đi chợ cho những ngày đó.'));
   const dayCk=[],all=state.days.map((_,i)=>i),pb=el('div','pickbar');
-  const b1=el('button','chip','Chọn cả tuần'),b2=el('button','chip','Bỏ chọn hết');b1.type=b2.type='button';
+  const b1=el('button','chip','Chọn cả tuần'),b2=el('button','chip','Bỏ chọn hết'),b3=el('button','chip','⏳ Xếp theo hạn dùng');b1.type=b2.type=b3.type='button';
   const ap=a=>{setPick(a);dayCk.forEach((c,i)=>c.checked=a.includes(i));renderShop()};
-  b1.onclick=()=>ap(all);b2.onclick=()=>ap([]);pb.append(b1,b2);week.append(pb);
+  b1.onclick=()=>ap(all);b2.onclick=()=>ap([]);b3.onclick=sortByShelf;pb.append(b1,b2,b3);week.append(pb);
   const today=iso(new Date()),sel=picked();
   state.days.forEach((x,i)=>{
     const dt=dayDate(i),d=el('details','day'),b=el('div','in');
@@ -505,9 +559,13 @@ function renderWeek(){
     c.onchange=()=>{const a=picked().filter(k=>k!==i);if(c.checked)a.push(i);setPick(a);renderShop()};
     dayCk.push(c);s.prepend(c);
     if(iso(dt)===today){s.append(el('span','tag','Hôm nay'));d.open=true}
+    const sh=shelfList(x),late=sh.filter(h=>i>=h.d);
+    if(late.length)s.append(el('span','tag','⚠️ dùng muộn'));
     if(x.script)s.append(el('span','tag','Đã có kịch bản'));
     b.append(el('p',null,x.angle),el('p',null,'Nguyên liệu của ngày này:'));
     x.ingredients.forEach(it=>b.append(ingRow(it,false)));
+    if(sh.length)b.append(el('p','hint','⏳ Nên dùng sớm: '+sh.map(h=>h.k+' (khoảng '+h.d+' ngày)').join(', ')+'.'));
+    if(late.length)b.append(el('p','warn','⚠️ Đây là ngày thứ '+(i+1)+' sau khi đi chợ, '+late.map(h=>h.k).join(', ')+' có thể đã hỏng hoặc mọc mầm. Nên dời món này lên sớm hơn.'));
     const a=el('div','acts'),w=el('button','chip',x.script?'Viết lại kịch bản':'Viết kịch bản'),r=el('button','chip','Đổi món');
     w.type=r.type='button';
     w.onclick=()=>{if(go.disabled)return;scriptFor=i;dish.value=x.dish;note.value=x.angle;go.click();res.scrollIntoView({behavior:'smooth'})};
@@ -517,7 +575,15 @@ function renderWeek(){
       v.onclick=()=>{if(go.disabled)return;dish.value=x.dish;note.value=x.angle;if(x.script.fmt)fmt.value=x.script.fmt;if(x.script.lang)lang.value=x.script.lang;raw=x.script.text;showTab('write');res.hidden=false;render(raw);msg.textContent='Kịch bản đã lưu của món: '+x.dish;res.scrollIntoView({behavior:'smooth'})};
       a.append(v);
     }
-    a.append(w,r);b.append(a);d.append(s,b);week.append(d);
+    a.append(w,r);
+    const up=el('button','chip','↑ Lên'),dn=el('button','chip','↓ Xuống');up.type=dn.type='button';
+    up.disabled=i===0;dn.disabled=i===state.days.length-1;
+    up.onclick=()=>swapDays(i,i-1);dn.onclick=()=>swapDays(i,i+1);
+    const mv=document.createElement('select');mv.title='Đổi chỗ món này với ngày khác';
+    mv.append(new Option('Đổi chỗ với ngày…',''));
+    state.days.forEach((y,k)=>{if(k!==i)mv.append(new Option(dayLabel(k)+': '+y.dish,String(k)))});
+    mv.onchange=()=>{if(mv.value!=='')swapDays(i,+mv.value)};
+    a.append(up,dn,mv);b.append(a);d.append(s,b);week.append(d);
   });
   shopBox=el('div');week.append(shopBox);renderShop();
 }
